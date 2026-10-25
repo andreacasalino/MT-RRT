@@ -39,6 +39,8 @@ TEST_P(ExtendSingleTestFixture, search) {
   if (GetParam() == trivial_problem::Kind::NoSolution) {
     ASSERT_TRUE(base.extender->getSolutions().empty());
   } else {
+    ASSERT_FALSE(base.extender->getSolutions().empty());
+
     bool solutions_ok =
         check_solutions(problem.first.connector->getChecker(),
                         base.extender->materializeAllSolutions(), start, end);

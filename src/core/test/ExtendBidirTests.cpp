@@ -5,9 +5,8 @@
 #include "ExtendTestBase.h"
 
 namespace mt_rrt::testing {
-using TheExtender =
-    ExtenderBidirectional<trivial_problem::Description<ExpansionStrategy::Bidir>,
-                   TreeBase>;
+using TheExtender = ExtenderBidirectional<
+    trivial_problem::Description<ExpansionStrategy::Bidir>, TreeBase>;
 
 TEST(ExtendBidirTest, nodes_deterministically_steered_only_once) {
   ExtendTestBase<TheExtender, ExpansionStrategy::Bidir> base;
@@ -39,6 +38,8 @@ TEST_P(ExtendBidirTestFixture, search) {
   if (GetParam() == trivial_problem::Kind::NoSolution) {
     ASSERT_TRUE(base.extender->getSolutions().empty());
   } else {
+    ASSERT_FALSE(base.extender->getSolutions().empty());
+
     bool solutions_ok =
         check_solutions(problem.first.connector->getChecker(),
                         base.extender->materializeAllSolutions(), start, end);
