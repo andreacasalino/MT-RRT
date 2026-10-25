@@ -68,6 +68,8 @@ public:
 
   const ConstraintsChecker &getChecker() const { return *data_.checker; }
 
+  void setSteers(std::size_t val) { data_.steers.set(val); }
+
 private:
   [[nodiscard]] bool canAdvance_(std::span<const float> current,
                                  std::span<const float> next) {
@@ -95,13 +97,15 @@ EuclidianConnector<ConstraintsChecker>::steer(std::span<const float> start,
     current.clear();
     current.insert(current.end(), start.begin(), start.end());
   }
+
   for (std::size_t i{0}; i < data_.steers.get(); ++i) {
-    if (std::abs(distance_tot - distance_done) <= data_.quantized_advancement) {
+    if (std::abs(distance_tot - distance_done) <=
+        data_.quantized_advancement.get()) {
       if constexpr (TunneledConstraintsChecker<ConstraintsChecker>) {
         return TraverseResult{.target_was_reached = true,
                               .cost2Go = Positive{distance_tot}};
       } else {
-        if (data_.checker->check_from_to(previous, reached)) {
+        if (data_.checker->check_from_to(current, target)) {
           return TraverseResult{.target_was_reached = true,
                                 .cost2Go = Positive{distance_tot}};
         }
@@ -110,7 +114,6 @@ EuclidianConnector<ConstraintsChecker>::steer(std::span<const float> start,
     }
 
     distance_done += data_.quantized_advancement.get();
-
     float scale = distance_done / distance_tot;
     float scale_complement = 1.f - scale;
     reached.clear();
