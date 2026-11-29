@@ -14,7 +14,7 @@ TEST(ExtendSingleTest, nodes_deterministically_steered_only_once) {
       base.init(trivial_problem::Kind::Empty);
   parameters.determinism.set(1.f);
 
-  base.extender.emplace(problem, end.asView(), start.asView());
+  base.extender.emplace(problem, parameters, end.asView(), start.asView());
 
   extend_many<ExpansionStrategy::Single>(*base.extender);
 

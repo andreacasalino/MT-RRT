@@ -24,9 +24,10 @@ struct ExtenderSingleSolution {
 template <Connector C, Sampler S, tree::HasBasicMethods T>
 class ExtenderSingle : public Extender<C, S, ExtenderSingleSolution> {
 public:
-  ExtenderSingle(Problem<C, S> &prblm, std::span<const float> target, T t)
-      : Extender<C, S, ExtenderSingleSolution>{prblm, target.size()},
-        tree{std::move(t)}, target_{target}, rewiring_{prblm.parameters.gamma,
+  ExtenderSingle(Problem<C, S> &prblm, ProblemParameters parameters,
+                 std::span<const float> target, T t)
+      : Extender<C, S, ExtenderSingleSolution>{prblm, parameters},
+        tree{std::move(t)}, target_{target}, rewiring_{prblm.gamma,
                                                        target_.size()} {}
 
   T tree;
@@ -52,7 +53,8 @@ ExtendResult ExtenderSingle<C, S, T>::extend__(std::span<const float> target) {
       target_, tree, [this](const Steered &steered) {
         if (this->parameters().strategy == ExpansionStrategy::Star) {
           /////////////// star rewiring ///////////////
-          rewiring_.update(*steered.steered, tree, *this->problem().connector);
+          rewiring_.update(*const_cast<Node *>(steered.steered), tree,
+                           *this->problem().connector);
 
           if constexpr (tree::HasCustomRewiring<T, C>) {
             tree.applyRewiring(*steered.steered, rewiring_.getRewires(),

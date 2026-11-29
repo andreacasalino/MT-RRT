@@ -49,23 +49,23 @@ public:
 
   std::vector<Solution> materializeAllSolutions() const;
 
-  const std::vector<S> &getSolutions() const { return solutions_; }
+  const auto &getSolutions() const { return solutions_; }
 
-  void pushSolution(S &&to_add) {
-    solutions_.emplace_back(std::forward<S>(to_add));
+  void pushSolution(Sol &&to_add) {
+    solutions_.emplace_back(std::forward<Sol>(to_add));
   }
 
-  const Problem<C, S> &problem() const { return problem_; };
+  const auto &problem() const { return problem_; };
 
   const auto &parameters() const { return parameters_; }
 
   const auto &getDeterminismRegulator() const { return determinismRegulator_; }
 
 protected:
-  Extender(Problem<C, S> &problem)
-      : problem_{problem}, determinismRegulator_{
-                               problem.sampler->sampleSeed(),
-                               problem.parameters.determinism} {}
+  Extender(Problem<C, S> &problem, ProblemParameters parameters)
+      : problem_{problem}, parameters_{parameters},
+        determinismRegulator_{problem.sampler->sampleSeed(),
+                              parameters.determinism} {}
 
   template <tree::HasBasicMethods T, bool IsDeterministic,
             typename SteeredExtraProcess>

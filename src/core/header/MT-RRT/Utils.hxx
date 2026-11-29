@@ -21,8 +21,9 @@ void Rewiring::update(Node &pivot, const T &tree, C &connector) {
   if constexpr (tree::HasCustomNearSet<T, C>) {
     tree.nearSet(handler, connector);
   } else {
-    for_each_nodes(tree.iter(),
-                   [&](const Node &next) { handler.tryAdd(next, connector); });
+    for_each_nodes(tree.iter(), [&](const Node &next) {
+      handler.tryAdd(const_cast<Node &>(next), connector);
+    });
   }
 
   computeRewires(handler, connector);
