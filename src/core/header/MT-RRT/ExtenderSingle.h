@@ -48,24 +48,22 @@ template <Connector C, Sampler S, tree::HasBasicMethods T>
 template <bool IsDeterministic>
 ExtendResult ExtenderSingle<C, S, T>::extend__<IsDeterministic>(
     std::span<const float> target) {
-  ExtendResult res = this->template extend_<T, IsDeterministic>(target_, tree);
+  ExtendResult res = this->template extend_<
+      T, IsDeterministic>(target_, tree, [](const Steered &steered) {
+    if (problem().parameters.strategy == ExpansionStrategy::Star) {
+      /////////////// star rewiring ///////////////
+      rewiring_.update(*steered.steered, tree, *problem.first.connector);
 
-  // TODO was constexpr before and avoided if res was not Steered, with no extra
-  // visiting
-  if (Steered *steered = std::get_if<Steered>(&res);
-      steered && problem().parameters.strategy == ExpansionStrategy::Star) {
-    /////////////// star rewiring ///////////////
-    rewiring_.update(*steered->steered, tree, *problem.first.connector);
-
-    if constexpr (tree::HasCustomRewiring<T, typename P::connector_type>) {
-      tree.applyRewiring(*steered->steered, rewiring_.getRewires(),
-                         *problem.first.connector);
-    } else {
-      for (const auto &rew : rewiring_.getRewires()) {
-        rew.involved_node->setParent(*steered->steered, rew.updatedCost2Go);
+      if constexpr (tree::HasCustomRewiring<T, typename P::connector_type>) {
+        tree.applyRewiring(*steered.steered, rewiring_.getRewires(),
+                           *problem.first.connector);
+      } else {
+        for (const auto &rew : rewiring_.getRewires()) {
+          rew.involved_node->setParent(*steered.steered, rew.updatedCost2Go);
+        }
       }
     }
-  }
+  });
 
   return res;
 }

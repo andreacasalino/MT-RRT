@@ -75,8 +75,8 @@ void ExtenderBidirectional<C, S, T>::extend() {
 
   ////////// master -> slave //////////
   if (this->determinismRegulator.shallThisBeDeterministic()) {
-    ExtendResult res =
-        this->template extend_<T, true>(slave_->root()->data().state, *master_);
+    ExtendResult res = this->template extend_<T, true>(
+        slave_->root()->data().state, *master_, NoSteeredExtraProcess{});
 
     std::visit(
         [&](const auto &res) {
@@ -93,8 +93,8 @@ void ExtenderBidirectional<C, S, T>::extend() {
   }
 
   else {
-    ExtendResult res =
-        this->template extend_<T, false>(this->sampleState(), *master_);
+    ExtendResult res = this->template extend_<T, false>(
+        this->sampleState(), *master_, NoSteeredExtraProcess{});
 
     if (const Steered *as_steered = std::get_if<Steered>(&res); as_steered) {
       master_added = as_steered->steered;
@@ -103,8 +103,8 @@ void ExtenderBidirectional<C, S, T>::extend() {
 
   ////////// slave -> master //////////
   if (master_added) {
-    ExtendResult res =
-        this->template extend_<T, true>(master_added->data().state, *slave_);
+    ExtendResult res = this->template extend_<T, true>(
+        master_added->data().state, *slave_, NoSteeredExtraProcess{});
 
     if (const TargetReached *trg_reached = std::get_if<TargetReached>(&res);
         trg_reached) {

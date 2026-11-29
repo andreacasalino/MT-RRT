@@ -62,11 +62,15 @@ public:
 protected:
   Extender(Problem<C, S> &problem)
       : problem_{problem}, determinismRegulator_{
-                               problem.sampler->seed(),
+                               problem.sampler->sampleSeed(),
                                problem.parameters.determinism} {}
 
-  template <tree::HasBasicMethods T, bool IsDeterministic>
-  ExtendResult extend_(std::span<const float> target, T &tree);
+  struct NoSteeredExtraProcess {};
+
+  template <tree::HasBasicMethods T, bool IsDeterministic,
+            typename SteeredExtraProcess>
+  ExtendResult extend_(std::span<const float> target, T &tree,
+                       SteeredExtraProcess extra_process);
 
   std::span<const float> sampleState() {
     static thread_local std::vector<float> buffer;
@@ -111,10 +115,10 @@ const Node *find_nearest_neighbour(std::span<const float> state, const T &tree,
 }
 
 template <Connector C, Sampler S, FoundSolution Sol>
-template <tree::HasBasicMethods T, bool IsDeterministic>
-ExtendResult
-Extender<C, S, Sol>::extend_<T, IsDeterministic>(std::span<const float> target,
-                                                 T &tree) {
+template <tree::HasBasicMethods T, bool IsDeterministic,
+          typename SteeredExtraProcess>
+ExtendResult Extender<C, S, Sol>::extend_<T, IsDeterministic>(
+    std::span<const float> target, T &tree, SteeredExtraProcess extra_process) {
   const Node *nearest =
       find_nearest_neighbour(target, tree, *problem_.connector);
   if (!nearest) {
@@ -143,7 +147,12 @@ Extender<C, S, Sol>::extend_<T, IsDeterministic>(std::span<const float> target,
   const Node *steer_node =
       tree.internalize(steer_buffer, *nearest, steer_result->cost2Go);
 
-  return Steered{steer_node};
+  auto res = Steered{steer_node};
+  if constexpr (!std::is_same_v<decltype(SteeredExtraProcess),
+                                NoSteeredExtraProcess>) {
+    extra_process(res);
+  }
+  return res;
 }
 
 template <Connector C, Sampler S, FoundSolution Sol>
