@@ -9,7 +9,7 @@
 
 #include <MT-RRT/EuclidianConnector.h>
 #include <MT-RRT/HyperBox.h>
-#include <MT-RRT/ProblemDescription.h>
+#include <MT-RRT/Problem.h>
 
 #include <JsonConversions.h>
 #include <LogResult.h>
@@ -41,22 +41,16 @@ static const inline float STATE_BOX_DIAGONAL_LENGTH = 2.f * sqrtf(1.f);
 static const inline Positive STEER_DEGREE =
     Positive{STATE_BOX_DIAGONAL_LENGTH / 15.f};
 
-namespace detail {
-template <ExpansionStrategy ExpansionStrategyT>
-using DescriptionBase =
-    ProblemDescription<Connector, HyperBox, true, ExpansionStrategyT>;
-}
-
 std::unique_ptr<Checker> make_checker(geom::Boxes obstacles);
 
 // Universe is a (-1 , -1) x (1 , 1) box, with steer radius
 // equal to 0.05
-template <ExpansionStrategy ExpansionStrategyT>
-class Description : public detail::DescriptionBase<ExpansionStrategyT> {
+class Description : public Problem<Connector, HyperBox>,
+                    public SimmetricProblemTag {
 public:
   Description(const std::optional<Seed> &seed, geom::Boxes obstacles,
               SteerIterations steers)
-      : detail::DescriptionBase<ExpansionStrategyT>{
+      : Problem<Connector, HyperBox>{
             .gamma = 10.f,
             .sampler =
                 std::make_unique<HyperBox>(std::vector<float>{-1.f, -1.f},

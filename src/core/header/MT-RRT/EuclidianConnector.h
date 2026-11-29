@@ -37,7 +37,8 @@ concept IsConstraintsChecker =
 
 template <IsConstraintsChecker ConstraintsChecker>
 class EuclidianConnector
-    : public Copiable<EuclidianConnector<ConstraintsChecker>> {
+    : public Copiable<EuclidianConnector<ConstraintsChecker>>,
+      public SimmetricProblemTag {
 public:
   EuclidianConnector(std::unique_ptr<ConstraintsChecker> checker,
                      Positive quantized_advancement, SteerIterations steers)
