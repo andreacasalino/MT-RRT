@@ -26,7 +26,8 @@ class ExtenderSingle : public Extender<C, S, ExtenderSingleSolution> {
 public:
   ExtenderSingle(Problem<P> &prblm, std::span<const float> target, T t)
       : Extender<C, S, ExtenderSingleSolution>{prblm, target.size()},
-        tree{std::move(t)}, target_{target} {}
+        tree{std::move(t)}, target_{target}, rewiring_{prblm.parameters.gamma,
+                                                       target_.size()} {}
 
   T tree;
 
