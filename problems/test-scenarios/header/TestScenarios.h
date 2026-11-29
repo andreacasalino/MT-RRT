@@ -9,7 +9,8 @@ namespace mt_rrt::trivial_problem {
 enum class Kind { Empty, NoSolution, SmallObstacle, Cluttered };
 
 template <ExpansionStrategy ExpansionStrategyT> struct ExtendProblem {
-  Description problem;
+  TrivialProblem problem;
+  ProblemParameters parameters;
   geom::PointAllocated start;
   geom::PointAllocated end;
 };
@@ -22,9 +23,8 @@ template <ExpansionStrategy ExpansionStrategyT>
 ExtendProblem<ExpansionStrategyT> make_scenario(Kind kind) {
   auto &&[boxes, steers, params, start, end] = make_scenario_data(kind);
 
-  return {std::make_pair(Description{0, std::move(boxes), steers},
-                         std::move(params)),
-          start, end};
+  return {TrivialProblem{0, std::move(boxes), steers}, std::move(params), start,
+          end};
 }
 
 bool is_a_collision_present(const trivial_problem::Checker &scenario,

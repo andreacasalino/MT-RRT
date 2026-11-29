@@ -45,19 +45,11 @@ std::unique_ptr<Checker> make_checker(geom::Boxes obstacles);
 
 // Universe is a (-1 , -1) x (1 , 1) box, with steer radius
 // equal to 0.05
-class Description : public Problem<Connector, HyperBox>,
-                    public SimmetricProblemTag {
+class TrivialProblem : public Problem<Connector, HyperBox>,
+                       public SimmetricProblemTag {
 public:
-  Description(const std::optional<Seed> &seed, geom::Boxes obstacles,
-              SteerIterations steers)
-      : Problem<Connector, HyperBox>{
-            .sampler =
-                std::make_unique<HyperBox>(std::vector<float>{-1.f, -1.f},
-                                           std::vector<float>{1.f, 1.f}, seed),
-            .connector = std::make_unique<Connector>(
-                make_checker(std::move(obstacles)), STEER_DEGREE, steers),
-            .gamma = 10.f,
-        } {}
+  TrivialProblem(const std::optional<Seed> &seed, geom::Boxes obstacles,
+                 SteerIterations steers);
 };
 } // namespace trivial_problem
 

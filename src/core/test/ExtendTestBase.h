@@ -47,13 +47,8 @@ struct ExtendTestBase {
   }
 
   auto &init(trivial_problem::Kind kind) {
-    scenario.emplace(trivial_problem::make_scenario<ExpansionStrategyT>(kind));
-    return scenario.value();
-  }
-
-  auto makeSearchPredicate() const {
-    return std::make_shared<KeepSearchPredicate<ExpansionStrategyT>>(
-        scenario->problem.second);
+    return scenario.emplace(
+        trivial_problem::make_scenario<ExpansionStrategyT>(kind));
   }
 
   std::optional<trivial_problem::ExtendProblem<ExpansionStrategyT>> scenario;

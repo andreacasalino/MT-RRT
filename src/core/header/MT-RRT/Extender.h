@@ -87,7 +87,7 @@ private:
 };
 
 namespace detail {
-template <typename E, ExpansionStrategy Strgy, bool IsBestEffort,
+template <ExpansionStrategy Strgy, typename E, bool IsBestEffort,
           typename SolutionFoundElsewhere>
 std::size_t extend_many(E &ext, std::size_t iter_max,
                         SolutionFoundElsewhere check) {
@@ -115,22 +115,22 @@ std::size_t extend_many(E &ext, std::size_t iter_max,
   return iter;
 }
 
-template <typename E, ExpansionStrategy Strgy, typename SolutionFoundElsewhere>
+template <ExpansionStrategy Strgy, typename E, typename SolutionFoundElsewhere>
 std::size_t extend_many_wrapper(E &ext, SolutionFoundElsewhere check) {
   const auto &pars = ext.parameters();
   if (pars.best_effort) {
-    return extend_many<E, Strgy, true>(ext, pars.iterations.get(), check);
+    return extend_many<Strgy, E, true>(ext, pars.iterations.get(), check);
   } else {
-    return extend_many<E, Strgy, false>(ext, pars.iterations.get(), check);
+    return extend_many<Strgy, E, false>(ext, pars.iterations.get(), check);
   }
 }
 } // namespace detail
 
-template <typename E, ExpansionStrategy Strgy> std::size_t extend_many(E &ext) {
+template <ExpansionStrategy Strgy, typename E> std::size_t extend_many(E &ext) {
   return detail::extend_many_wrapper(ext, std::monostate{});
 }
 
-template <typename E, ExpansionStrategy Strgy>
+template <ExpansionStrategy Strgy, typename E>
 std::size_t extend_many(E &ext,
                         std::shared_ptr<std::atomic_bool> shared_check) {
   return detail::extend_many_wrapper(ext, shared_check);
