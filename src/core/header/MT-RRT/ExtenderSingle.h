@@ -39,6 +39,7 @@ private:
   ExtendResult extend__(std::span<const float> target);
 
   std::span<const float> target_;
+  Rewiring rewiring_;
 };
 
 /////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////
@@ -54,15 +55,13 @@ ExtendResult ExtenderSingle<C, S, T>::extend__<IsDeterministic>(
   if (Steered *steered = std::get_if<Steered>(&res);
       steered && problem().parameters.strategy == ExpansionStrategy::Star) {
     /////////////// star rewiring ///////////////
-    static thread_local Rewiring rewiring;
-
-    rewiring.update(*steered->steered, tree, *problem.first.connector);
+    rewiring_.update(*steered->steered, tree, *problem.first.connector);
 
     if constexpr (tree::HasCustomRewiring<T, typename P::connector_type>) {
-      tree.applyRewiring(*steered->steered, rewiring.getRewires(),
+      tree.applyRewiring(*steered->steered, rewiring_.getRewires(),
                          *problem.first.connector);
     } else {
-      for (const auto &rew : rewiring.getRewires()) {
+      for (const auto &rew : rewiring_.getRewires()) {
         rew.involved_node->setParent(*steered->steered, rew.updatedCost2Go);
       }
     }

@@ -60,7 +60,10 @@ public:
   const auto &getDeterminismRegulator() const { return determinismRegulator_; }
 
 protected:
-  Extender(Problem<C, S> &problem);
+  Extender(Problem<C, S> &problem)
+      : problem_{problem}, determinismRegulator_{
+                               problem.sampler->seed(),
+                               problem.parameters.determinism} {}
 
   template <tree::HasBasicMethods T, bool IsDeterministic>
   ExtendResult extend_(std::span<const float> target, T &tree);
