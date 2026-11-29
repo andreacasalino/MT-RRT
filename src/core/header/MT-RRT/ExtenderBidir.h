@@ -32,10 +32,10 @@ public:
       : Extender<C, S, ExtenderBidirectionalSolution>{prblm, first.root()
                                                                  ->data()
                                                                  .state.size()},
-        trees_{std::make_pair(std::move(first), std::move(second))},
-        master_{&trees_.first}, slave_{&trees_.second} {}
+        trees{std::make_pair(std::move(first), std::move(second))},
+        master_{&trees.first}, slave_{&trees.second} {}
 
-  std::pair<T, T> trees_;
+  std::pair<T, T> trees;
 
   void extend();
 
@@ -55,7 +55,7 @@ private:
   T *slave_;
 
   void pushSolution_(const Node &a, const Node &b, Positive cost2Bridge) {
-    if (master_ == &trees_.first) {
+    if (master_ == &trees.first) {
       this->pushSolution(ExtenderBidirectionalSolution{
           a.cost2Root() + b.cost2Root() + cost2Bridge.get(), &a, &b,
           cost2Bridge});
@@ -69,8 +69,8 @@ private:
 
 /////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////
 
-template <IsProblemDescription P, tree::HasBasicMethods T>
-void ExtenderBidirectional<P, T>::extend() {
+template <Connector C, Sampler S, tree::HasBasicMethods T>
+void ExtenderBidirectional<C, S, T>::extend() {
   RAIISwapper swapper{&master_, &slave_};
 
   const Node *master_added{nullptr};
