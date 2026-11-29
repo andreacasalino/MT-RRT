@@ -26,6 +26,12 @@ struct TraverseResult {
 };
 
 /**
+ * @brief when the connector extends this, the path computed connecting two
+ * states, can be traversed in the opposite direction too.
+ */
+struct SimmetricProblemTag {};
+
+/**
  * @brief Factory of optimal trajectories, refer to Section 1.3.0.1 of the
  * documentation.
  */
@@ -51,4 +57,7 @@ concept Connector = requires(C obj, std::span<const float> start,
     } -> std::same_as<std::optional<TraverseResult>>;
 }
 &&std::is_base_of_v<Copiable<C>, C>;
+
+template <typename C>
+concept IsSimmetric = std::is_base_of_v<SimmetricProblemTag, C>;
 } // namespace mt_rrt

@@ -24,14 +24,14 @@ struct ExtenderBidirectionalSolution {
   Positive cost2Bridge;
 };
 
-template <IsProblemDescription P, tree::HasBasicMethods T>
+template <Connector C, Sampler S, tree::HasBasicMethods T>
 class ExtenderBidirectional
     : public Extender<P, ExtenderBidirectionalSolution> {
 public:
   ExtenderBidirectional(Problem<P> &prblm, T first, T second)
-      : Extender<P, ExtenderBidirectionalSolution>{prblm, first.root()
-                                                              ->data()
-                                                              .state.size()},
+      : Extender<C, S, ExtenderBidirectionalSolution>{prblm, first.root()
+                                                                 ->data()
+                                                                 .state.size()},
         trees_{std::make_pair(std::move(first), std::move(second))},
         master_{&trees_.first}, slave_{&trees_.second} {}
 

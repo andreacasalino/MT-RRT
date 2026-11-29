@@ -57,6 +57,14 @@ struct ProblemParameters {
   Determinism determinism{0.35f};
 
   /**
+   * @brief \gamma involved in the near set computation, refer to
+   * Section 1.2.3 of the documentation
+   */
+  Positive gamma;
+
+  ExpansionStrategy strategy;
+
+  /**
    * @brief If true, the expansion of the tree(s) is arrested as soon as a
    * solution is found. Otherwise, the search is kept on possibly finding
    * additional solutions.
@@ -66,49 +74,45 @@ struct ProblemParameters {
   bool provide_extra_info{false};
 };
 
-template <ExpansionStrategy ExpansionStrategyT> struct KeepSearchPredicate {
-  const ProblemParameters &parameters;
-
-  std::atomic_bool one_solution_was_found = false;
-
-  [[nodiscard]] bool keepSearch(std::size_t iter) const;
-};
-
 class DeterminismRegulator {
 public:
   DeterminismRegulator(const Seed &seed, const Determinism &determinism);
 
-  bool shallThisBeDeterministic() const {
-    return deterministic_rate_sampler.sample() <=
-           deterministic_rate_sampler_threshold;
+  [[nodiscard]] bool shallThisBeDeterministic() const {
+    return sampler_.sample() <= threshold_.get();
+  }
+
+  [[nodiscard]] bool insert(const Node &from, const float *target) {
+    return register_.insert(std::make_pair(&from, target)).second;
   }
 
 private:
-  UniformEngine deterministic_rate_sampler;
-  const float deterministic_rate_sampler_threshold;
+  Determinism threshold_;
+  UniformEngine sampler_;
+
+  struct DeterministicSteerRegisterHash {
+    std::size_t
+    operator()(const std::pair<const Node *, const float *> &p) const noexcept {
+      static std::hash<const Node *> node_ptr_hasher;
+      static std::hash<const float *> state_ptr_hasher;
+      std::size_t h1 = node_ptr_hasher(p.first);
+      std::size_t h2 = state_ptr_hasher(p.second);
+
+      // Combine the hashes using a high-quality mixing formula (from Boost)
+      // This avoids collisions like (A, B) having the same hash as (B, A) if T
+      // ==
+      // U
+      return h1 ^ (h2 + 0x9e3779b9 + (h1 << 6) + (h1 >> 2));
+    }
+  };
+
+  // contains the register of nodes that were already deterministically
+  // steered over a certain state
+  //
+  // keys are the pair steered node - the states toward which the node were
+  // deterministically steered
+  std::unordered_set<std::pair<const Node *, const float *>,
+                     DeterministicSteerRegisterHash>
+      register_;
 };
-
-struct DeterministicSteerRegisterHash {
-  std::size_t
-  operator()(const std::pair<const Node *, const float *> &p) const noexcept {
-    static std::hash<const Node *> node_ptr_hasher;
-    static std::hash<const float *> state_ptr_hasher;
-    std::size_t h1 = node_ptr_hasher(p.first);
-    std::size_t h2 = state_ptr_hasher(p.second);
-
-    // Combine the hashes using a high-quality mixing formula (from Boost)
-    // This avoids collisions like (A, B) having the same hash as (B, A) if T ==
-    // U
-    return h1 ^ (h2 + 0x9e3779b9 + (h1 << 6) + (h1 >> 2));
-  }
-};
-
-// contains the register of nodes that were already deterministically
-// steered over a certain state
-//
-// keys are the pair steered node - the states toward which the node were
-// deterministically steered
-using DeterministicSteerRegister =
-    std::unordered_set<std::pair<const Node *, const float *>,
-                       DeterministicSteerRegisterHash>;
 } // namespace mt_rrt

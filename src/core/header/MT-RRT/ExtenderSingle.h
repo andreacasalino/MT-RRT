@@ -21,29 +21,60 @@ struct ExtenderSingleSolution {
   Positive cost2Target;
 };
 
-template <IsProblemDescription P, tree::HasBasicMethods T>
-class ExtenderSingle : public Extender<P, ExtenderSingleSolution> {
+template <Connector C, Sampler S, tree::HasBasicMethods T>
+class ExtenderSingle : public Extender<C, S, ExtenderSingleSolution> {
 public:
-  ExtenderSingle(Problem<P> &prblm, std::span<const float> target, T tree)
-      : Extender<P, ExtenderSingleSolution>{prblm, target.size()},
-        tree_{std::move(tree)}, target_{target} {}
+  ExtenderSingle(Problem<P> &prblm, std::span<const float> target, T t)
+      : Extender<C, S, ExtenderSingleSolution>{prblm, target.size()},
+        tree{std::move(t)}, target_{target} {}
 
-  T tree_;
+  T tree;
 
   void extend();
 
   auto target() const { return target_; }
 
 private:
+  template <bool IsDeterministic>
+  ExtendResult extend__(std::span<const float> target);
+
   std::span<const float> target_;
 };
 
 /////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////
 
-template <IsProblemDescription P, tree::HasBasicMethods T>
-void ExtenderSingle<P, T>::extend() {
-  if (this->determinismRegulator.shallThisBeDeterministic()) {
-    ExtendResult res = this->template extend_<T, true>(target_, tree_);
+template <Connector C, Sampler S, tree::HasBasicMethods T>
+template <bool IsDeterministic>
+ExtendResult ExtenderSingle<C, S, T>::extend__<IsDeterministic>(
+    std::span<const float> target) {
+  ExtendResult res = this->template extend_<T, IsDeterministic>(target_, tree);
+
+  // TODO was constexpr before and avoided if res was not Steered, with no extra
+  // visiting
+  if (Steered *steered = std::get_if<Steered>(&res);
+      steered && problem().parameters.strategy == ExpansionStrategy::Star) {
+    /////////////// star rewiring ///////////////
+    static thread_local Rewiring rewiring;
+
+    rewiring.update(*steered->steered, tree, *problem.first.connector);
+
+    if constexpr (tree::HasCustomRewiring<T, typename P::connector_type>) {
+      tree.applyRewiring(*steered->steered, rewiring.getRewires(),
+                         *problem.first.connector);
+    } else {
+      for (const auto &rew : rewiring.getRewires()) {
+        rew.involved_node->setParent(*steered->steered, rew.updatedCost2Go);
+      }
+    }
+  }
+
+  return res;
+}
+
+template <Connector C, Sampler S, tree::HasBasicMethods T>
+void ExtenderSingle<C, S, T>::extend() {
+  if (this->getDeterminismRegulator().shallThisBeDeterministic()) {
+    auto res = this->template extend__<true>(target_);
 
     if (const TargetReached *trg_reached = std::get_if<TargetReached>(&res);
         trg_reached) {
@@ -52,7 +83,7 @@ void ExtenderSingle<P, T>::extend() {
           trg_reached->pivot, trg_reached->cost2Go});
     }
   } else {
-    this->template extend_<T, false>(this->sampleState(), tree_);
+    this->template extend__<false>(this->sampleState());
   }
 }
 } // namespace mt_rrt

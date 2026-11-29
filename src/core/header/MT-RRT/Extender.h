@@ -8,7 +8,7 @@
 #pragma once
 
 #include <MT-RRT/Connector.h>
-#include <MT-RRT/ProblemDescription.h>
+#include <MT-RRT/Problem.h>
 #include <MT-RRT/Sampler.h>
 #include <MT-RRT/Solution.h>
 #include <MT-RRT/Tree.h>
@@ -21,12 +21,9 @@
 #include <variant>
 
 namespace mt_rrt {
-template <typename S>
-concept FoundSolution = requires(const S obj_const) {
-  { obj_const.costTot } -> std::same_as<const float &>;
-
-  { obj_const.materialize() } -> std::same_as<Solution>;
-};
+template <Connector C, typename T>
+const Node *find_nearest_neighbour(std::span<const float> state, const T &tree,
+                                   const C &connector);
 
 using ExtendNotPossible = std::monostate;
 struct TargetReached {
@@ -39,56 +36,49 @@ struct Steered {
 };
 using ExtendResult = std::variant<ExtendNotPossible, TargetReached, Steered>;
 
-template <IsProblemDescription P, FoundSolution S> class Extender {
+template <typename S>
+concept FoundSolution = requires(const S obj_const) {
+  { obj_const.costTot } -> std::same_as<const float &>;
+
+  { obj_const.materialize() } -> std::same_as<Solution>;
+};
+
+template <Connector C, Sampler S, FoundSolution Sol> class Extender {
 public:
   std::optional<Solution> materializeBestSolution() const;
 
   std::vector<Solution> materializeAllSolutions() const;
 
-  const auto &getSolutions() const { return solutions_; }
-
-  const Problem<P> &getProblem() const { return problem; }
-
-protected:
-  Extender(Problem<P> &prblm, std::size_t state_space_size)
-      : problem{prblm}, determinismRegulator{prblm.first.sampler->sampleSeed(),
-                                             prblm.second.determinism},
-        rewiring_{problem.first.gamma, state_space_size} {}
-
-  template <typename T>
-  const Node *find_nearest_neighbour(std::span<const float> state,
-                                     const T &tree);
-
-  template <tree::HasBasicMethods T, bool IsDeterministic>
-  ExtendResult extend_(std::span<const float> target, T &tree);
+  const std::vector<S> &getSolutions() const { return solutions_; }
 
   void pushSolution(S &&to_add) {
     solutions_.emplace_back(std::forward<S>(to_add));
   }
 
+  const Problem<C, S> &problem() const { return problem_; };
+
+  const auto &getDeterminismRegulator() const { return determinismRegulator_; }
+
+protected:
+  Extender(Problem<C, S> &problem);
+
+  template <tree::HasBasicMethods T, bool IsDeterministic>
+  ExtendResult extend_(std::span<const float> target, T &tree);
+
   std::span<const float> sampleState() {
-    problem.first.sampler->sampleState(sample_buffer_);
-    return sample_buffer_;
+    static thread_local std::vector<float> buffer;
+    buffer.clear();
+    problem_.sampler->sampleState(buffer);
+    return buffer;
   }
 
-  Problem<P> &problem;
-  DeterminismRegulator determinismRegulator;
-
 private:
-  DeterministicSteerRegister determinism_register_;
-
-  std::vector<S> solutions_;
-
-  // scratch buffers
-  std::vector<float> sample_buffer_;
-  std::vector<float> steer_buffer_;
-  Rewiring rewiring_;
+  Problem<C, S> &problem_;
+  std::vector<Sol> solutions_;
+  DeterminismRegulator determinismRegulator_;
 };
 
-template <typename E, ExpansionStrategy ExpansionStrategyT>
-std::size_t extend_many(
-    E &ext,
-    std::shared_ptr<KeepSearchPredicate<ExpansionStrategyT>> search_predicate) {
+template <typename E> std::size_t extend_many(E &ext) {
   std::size_t iter = 0;
   for (; search_predicate->keepSearch(iter); ++iter) {
     ext.extend();
@@ -100,61 +90,44 @@ std::size_t extend_many(
 
 /////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////
 
-template <IsProblemDescription P, FoundSolution S>
-std::optional<Solution> Extender<P, S>::materializeBestSolution() const {
-  auto it_best = std::min_element(
-      solutions_.begin(), solutions_.end(),
-      [&](const auto &a, const auto &b) { return a.costTot < b.costTot; });
-
-  return it_best == solutions_.end()
-             ? std::nullopt
-             : std::make_optional(it_best->materialize());
-}
-
-template <IsProblemDescription P, FoundSolution S>
-std::vector<Solution> Extender<P, S>::materializeAllSolutions() const {
-  auto rng = solutions_ | std::views::transform([](const auto &sol) {
-               return sol.materialize();
-             });
-  return {rng.begin(), rng.end()};
-}
-
-template <IsProblemDescription P, FoundSolution S>
-template <typename T>
-const Node *Extender<P, S>::find_nearest_neighbour(std::span<const float> state,
-                                                   const T &tree) {
+template <Connector C, typename T>
+const Node *find_nearest_neighbour(std::span<const float> state, const T &tree,
+                                   const C &connector) {
   if constexpr (tree::HasCustomNearestNeighbour<T,
                                                 typename P::connector_type>) {
-    return tree.nearestNeighbour(state, *problem.first.connector).closest;
+    return tree.nearestNeighbour(state, connector).closest;
   }
 
   else if constexpr (tree::HasIter<T>) {
     NearestNeighbour query{state};
     for_each_nodes(tree.iter(), [&](const Node &candidate) {
-      query.update(candidate, *problem.first.connector);
+      query.update(candidate, connector);
     });
     return query.closest;
   }
 }
 
-template <IsProblemDescription P, FoundSolution S>
+template <Connector C, Sampler S, FoundSolution Sol>
 template <tree::HasBasicMethods T, bool IsDeterministic>
-ExtendResult Extender<P, S>::extend_(std::span<const float> target, T &tree) {
-  const Node *nearest = find_nearest_neighbour(target, tree);
+ExtendResult
+Extender<C, S, Sol>::extend_<T, IsDeterministic>(std::span<const float> target,
+                                                 T &tree) {
+  const Node *nearest =
+      find_nearest_neighbour(target, tree, *problem_.connector);
   if (!nearest) {
     return ExtendNotPossible{};
   }
   if constexpr (IsDeterministic) {
-    bool is_new =
-        !determinism_register_.emplace(std::make_pair(nearest, target.data()))
-             .second;
-    if (is_new) {
+    if (!determinismRegulator_.insert(*nearest, target.data())) {
       return ExtendNotPossible{};
     }
   }
 
-  auto steer_result = problem.first.connector->steer(nearest->data().state,
-                                                     target, steer_buffer_);
+  static thread_local std::vector<float> steer_buffer;
+  steer_buffer.clear();
+
+  auto steer_result =
+      problem_.connector->steer(nearest->data().state, target, steer_buffer);
   if (!steer_result.has_value()) {
     return ExtendNotPossible{};
   }
@@ -165,22 +138,27 @@ ExtendResult Extender<P, S>::extend_(std::span<const float> target, T &tree) {
   }
 
   const Node *steer_node =
-      tree.internalize(steer_buffer_, *nearest, steer_result->cost2Go);
-
-  if constexpr (P::kExpansionStrategy == ExpansionStrategy::Star) {
-    /////////////// star rewiring ///////////////
-    rewiring_.update(*steer_node, tree, *problem.first.connector);
-
-    if constexpr (tree::HasCustomRewiring<T, typename P::connector_type>) {
-      tree.applyRewiring(*steer_node, rewiring_.getRewires(),
-                         *problem.first.connector);
-    } else {
-      for (const auto &rew : rewiring_.getRewires()) {
-        rew.involved_node->setParent(*steer_node, rew.updatedCost2Go);
-      }
-    }
-  }
+      tree.internalize(steer_buffer, *nearest, steer_result->cost2Go);
 
   return Steered{steer_node};
+}
+
+template <Connector C, Sampler S, FoundSolution Sol>
+std::optional<Solution> Extender<C, S, Sol>::materializeBestSolution() const {
+  auto it_best = std::min_element(
+      solutions_.begin(), solutions_.end(),
+      [&](const auto &a, const auto &b) { return a.costTot < b.costTot; });
+
+  return it_best == solutions_.end()
+             ? std::nullopt
+             : std::make_optional(it_best->materialize());
+}
+
+template <Connector C, Sampler S, FoundSolution Sol>
+std::vector<Solution> Extender<C, S, Sol>::materializeAllSolutions() const {
+  auto rng = solutions_ | std::views::transform([](const auto &sol) {
+               return sol.materialize();
+             });
+  return {rng.begin(), rng.end()};
 }
 } // namespace mt_rrt

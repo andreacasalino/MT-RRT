@@ -11,6 +11,8 @@
 #include <span>
 
 namespace mt_rrt {
+// TODO is not an ObjectPool as new chunks are keep allocated. It is not
+// preallocated in advance ... change name
 template <typename T> class ObjectPool {
 public:
   ObjectPool(std::size_t chunk_capacity = 1000)
