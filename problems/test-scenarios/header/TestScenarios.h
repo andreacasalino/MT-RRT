@@ -9,7 +9,7 @@ namespace mt_rrt::trivial_problem {
 enum class Kind { Empty, NoSolution, SmallObstacle, Cluttered };
 
 template <ExpansionStrategy ExpansionStrategyT> struct ExtendProblem {
-  Problem<Description<ExpansionStrategyT>> problem;
+  Description problem;
   geom::PointAllocated start;
   geom::PointAllocated end;
 };
@@ -22,9 +22,8 @@ template <ExpansionStrategy ExpansionStrategyT>
 ExtendProblem<ExpansionStrategyT> make_scenario(Kind kind) {
   auto &&[boxes, steers, params, start, end] = make_scenario_data(kind);
 
-  return {std::make_pair(
-              Description<ExpansionStrategyT>{0, std::move(boxes), steers},
-              std::move(params)),
+  return {std::make_pair(Description{0, std::move(boxes), steers},
+                         std::move(params)),
           start, end};
 }
 

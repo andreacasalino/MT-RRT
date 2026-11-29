@@ -73,19 +73,19 @@ geom::PointAllocated all_equals(float value) {
 
 std::tuple<geom::Boxes, SteerIterations, ProblemParameters,
            geom::PointAllocated, geom::PointAllocated>
-make_empty_scenario() {
-  ProblemParameters pars{Iterations{1500}, Determinism{0.15f}, false};
+make_empty_scenario(ExpansionStrategy strategy) {
+  ProblemParameters pars{Iterations{1500}, Determinism{0.15f}, strategy, false};
   return std::make_tuple(geom::Boxes{}, SteerIterations{3}, pars,
                          all_equals(-1.f), all_equals(1.f));
 }
 
 std::tuple<geom::Boxes, SteerIterations, ProblemParameters,
            geom::PointAllocated, geom::PointAllocated>
-make_no_solution_scenario() {
+make_no_solution_scenario(ExpansionStrategy strategy) {
   geom::PointAllocated obstacle_min_corner{-1.f / 3.f, -1.5f};
   geom::PointAllocated obstacle_max_corner{1.f / 3.f, 1.5f};
 
-  ProblemParameters pars{Iterations{1500}, Determinism{0.15f}, false};
+  ProblemParameters pars{Iterations{1500}, Determinism{0.15f}, strategy, false};
   geom::Boxes boxes{geom::Box{obstacle_min_corner, obstacle_max_corner}};
 
   return std::make_tuple(std::move(boxes), SteerIterations{3}, pars,
@@ -94,8 +94,8 @@ make_no_solution_scenario() {
 
 std::tuple<geom::Boxes, SteerIterations, ProblemParameters,
            geom::PointAllocated, geom::PointAllocated>
-make_small_obstacle_scenario() {
-  ProblemParameters pars{Iterations{1500}, Determinism{0.15f}, false};
+make_small_obstacle_scenario(ExpansionStrategy strategy) {
+  ProblemParameters pars{Iterations{1500}, Determinism{0.15f}, strategy, false};
   geom::Boxes boxes{geom::Box{all_equals(-0.8f), all_equals(0.8f)}};
 
   return std::make_tuple(std::move(boxes), SteerIterations{3}, pars,
@@ -104,8 +104,8 @@ make_small_obstacle_scenario() {
 
 std::tuple<geom::Boxes, SteerIterations, ProblemParameters,
            geom::PointAllocated, geom::PointAllocated>
-make_cluttered_scenario() {
-  ProblemParameters pars{Iterations{2000}, Determinism{0.15f}, false};
+make_cluttered_scenario(ExpansionStrategy strategy) {
+  ProblemParameters pars{Iterations{2000}, Determinism{0.15f}, strategy, false};
   geom::Boxes boxes;
   boxes.emplace_back(geom::Box{geom::PointAllocated{-1.f, -0.5f},
                                geom::PointAllocated{-0.5f, 0.5f}});
@@ -125,16 +125,16 @@ make_cluttered_scenario() {
 
 std::tuple<geom::Boxes, SteerIterations, ProblemParameters,
            geom::PointAllocated, geom::PointAllocated>
-make_scenario_data(Kind kind) {
+make_scenario_data(Kind kind, ExpansionStrategy strategy) {
   switch (kind) {
   case Kind::Empty:
-    return make_empty_scenario();
+    return make_empty_scenario(strategy);
   case Kind::NoSolution:
-    return make_no_solution_scenario();
+    return make_no_solution_scenario(strategy);
   case Kind::SmallObstacle:
-    return make_small_obstacle_scenario();
+    return make_small_obstacle_scenario(strategy);
   default: // case Kind::Cluttered:
-    return make_cluttered_scenario();
+    return make_cluttered_scenario(strategy);
   }
 }
 } // namespace mt_rrt::trivial_problem
