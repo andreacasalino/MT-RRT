@@ -17,11 +17,13 @@ template <ExpansionStrategy ExpansionStrategyT> struct ExtendProblem {
 
 std::tuple<geom::Boxes, SteerIterations, ProblemParameters,
            geom::PointAllocated, geom::PointAllocated>
-make_scenario_data(Kind kind);
+make_scenario_data(Kind kind, ExpansionStrategy strategy);
 
 template <ExpansionStrategy ExpansionStrategyT>
-ExtendProblem<ExpansionStrategyT> make_scenario(Kind kind) {
-  auto &&[boxes, steers, params, start, end] = make_scenario_data(kind);
+ExtendProblem<ExpansionStrategyT> make_scenario(Kind kind,
+                                                ExpansionStrategy strategy) {
+  auto &&[boxes, steers, params, start, end] =
+      make_scenario_data(kind, strategy);
 
   return {TrivialProblem{0, std::move(boxes), steers}, std::move(params), start,
           end};

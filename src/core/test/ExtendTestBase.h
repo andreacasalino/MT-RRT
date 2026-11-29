@@ -46,8 +46,8 @@ struct ExtendTestBase {
   }
 
   auto &init(trivial_problem::Kind kind) {
-    return scenario.emplace(
-        trivial_problem::make_scenario<ExpansionStrategyT>(kind));
+    return scenario.emplace(trivial_problem::make_scenario<ExpansionStrategyT>(
+        kind, ExpansionStrategyT));
   }
 
   std::optional<trivial_problem::ExtendProblem<ExpansionStrategyT>> scenario;

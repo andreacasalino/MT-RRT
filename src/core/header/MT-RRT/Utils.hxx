@@ -53,7 +53,7 @@ void Rewiring::computeRewires(NearSetHandler &handler, C &connector) {
     }
     float cost2RootRewired = cost2RootPivot + cost2GoPrev.get();
     if (cost2RootRewired < nodeCost2Root.get()) {
-      res.emplace_back(Rewire{node, cost2GoPrev});
+      res.emplace_back(Rewire{const_cast<Node *>(node), cost2GoPrev});
     }
   }
 }

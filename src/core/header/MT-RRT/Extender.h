@@ -140,7 +140,7 @@ std::size_t extend_many(E &ext,
 
 template <Connector C, typename T>
 const Node *find_nearest_neighbour(std::span<const float> state, const T &tree,
-                                   const C &connector) {
+                                   C &connector) {
   if constexpr (tree::HasCustomNearestNeighbour<T, C>) {
     return tree.nearestNeighbour(state, connector).closest;
   }

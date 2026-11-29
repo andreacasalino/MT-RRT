@@ -40,14 +40,14 @@ struct NearSetHandler {
   NearSetHandler(Positive r, Node &pvt, std::vector<NearSetElement> &set);
 
   template <Connector C> void tryAdd(Node &node, C &connector) {
-    auto traj = connector.makeTrajectory(node.data().state, pivot.data().state);
-    if (traj.has_value() && traj->minCost2Go().get() <= ray) {
-      auto traversed = traj->traverse();
-      if (traversed.has_value()) {
-        float cost2Go = traversed->cost2Go.get();
-        near_set.emplace_back(NearSetElement{node.data().parent == nullptr,
-                                             &node, node.cost2Root(), cost2Go});
-      }
+    static thread_local std::vector<float> buffer;
+    buffer.clear();
+    auto res = connector.steer(node.data().state, pivot.data().state, buffer);
+    if (res.has_value() && res->target_was_reached &&
+        res->cost2Go.get() <= ray.get()) {
+      near_set.emplace_back(NearSetElement{node.data().parent == nullptr, &node,
+                                           node.cost2Root(),
+                                           res->cost2Go.get()});
     }
   }
 
