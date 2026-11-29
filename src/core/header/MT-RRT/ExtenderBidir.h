@@ -28,8 +28,9 @@ template <Connector C, Sampler S, tree::HasBasicMethods T>
 class ExtenderBidirectional
     : public Extender<C, S, ExtenderBidirectionalSolution> {
 public:
-  ExtenderBidirectional(Problem<C, S> &prblm, T first, T second)
-      : Extender<C, S, ExtenderBidirectionalSolution>{prblm},
+  ExtenderBidirectional(Problem<C, S> &prblm, ProblemParameters parameters,
+                        T first, T second)
+      : Extender<C, S, ExtenderBidirectionalSolution>{prblm, parameters},
         trees{std::make_pair(std::move(first), std::move(second))},
         master_{&trees.first}, slave_{&trees.second} {}
 

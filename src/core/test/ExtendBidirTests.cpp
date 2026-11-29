@@ -14,14 +14,15 @@ TEST(ExtendBidirTest, nodes_deterministically_steered_only_once) {
       base.init(trivial_problem::Kind::Empty);
   parameters.determinism.set(1.f);
 
-  base.extender.emplace(problem, end.asView(), TreeBase{start.asView()});
+  base.extender.emplace(problem, parameters, end.asView(),
+                        TreeBase{start.asView()});
 
   extend_many(*base.extender);
 
   ASSERT_EQ(base.extender->getSolutions().size(), 1);
 
   bool solutions_ok =
-      check_solutions(problem -.connector->getChecker(),
+      check_solutions(problem.connector->getChecker(),
                       base.extender->materializeAllSolutions(), start, end);
   ASSERT_TRUE(solutions_ok);
 }
@@ -33,7 +34,8 @@ TEST_P(ExtendBidirTestFixture, search) {
   ExtendTestBase<TheExtender, ExpansionStrategy::Bidir> base;
   auto &[problem, parameters, start, end] =
       base.init(trivial_problem::Kind::Empty);
-  base.extender.emplace(problem, end.asView(), TreeBase{start.asView()});
+  base.extender.emplace(problem, parameters, end.asView(),
+                        TreeBase{start.asView()});
 
   extend_many(*base.extender);
 
