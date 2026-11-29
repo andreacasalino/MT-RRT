@@ -91,7 +91,7 @@ std::size_t extend_many(E &ext, std::size_t iter_max,
   std::size_t iter = 0;
   for (; iter < iter_max; ++iter) {
     ext.extend();
-    bool = sol_found = !ext.getSolutions().empty();
+    bool sol_found = !ext.getSolutions().empty();
 
     if constexpr (IsBestEffort) {
       if constexpr (std::is_same_v<SolutionFoundElsewhere,
@@ -138,8 +138,7 @@ std::size_t extend_many(E &ext,
 template <Connector C, typename T>
 const Node *find_nearest_neighbour(std::span<const float> state, const T &tree,
                                    const C &connector) {
-  if constexpr (tree::HasCustomNearestNeighbour<T,
-                                                typename P::connector_type>) {
+  if constexpr (tree::HasCustomNearestNeighbour<T, C>) {
     return tree.nearestNeighbour(state, connector).closest;
   }
 
@@ -155,8 +154,9 @@ const Node *find_nearest_neighbour(std::span<const float> state, const T &tree,
 template <Connector C, Sampler S, FoundSolution Sol>
 template <tree::HasBasicMethods T, bool IsDeterministic,
           typename SteeredExtraProcess>
-ExtendResult Extender<C, S, Sol>::extend_<T, IsDeterministic>(
-    std::span<const float> target, T &tree, SteeredExtraProcess extra_process) {
+ExtendResult Extender<C, S, Sol>::extend_(std::span<const float> target,
+                                          T &tree,
+                                          SteeredExtraProcess extra_process) {
   const Node *nearest =
       find_nearest_neighbour(target, tree, *problem_.connector);
   if (!nearest) {
