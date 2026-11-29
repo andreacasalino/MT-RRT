@@ -24,8 +24,7 @@ bool KeepSearchPredicate<ExpansionStrategyT>::keepSearch(
 
 DeterminismRegulator::DeterminismRegulator(const Seed &seed,
                                            const Determinism &determinism)
-    : deterministic_rate_sampler{0, 1.f, seed},
-      deterministic_rate_sampler_threshold{determinism.get()} {}
+    : threshold_{determinism}, sampler_{0, 1.f, seed} {}
 
 /////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////
 

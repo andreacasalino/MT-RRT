@@ -85,9 +85,10 @@ private:
   DeterminismRegulator determinismRegulator_;
 };
 
-template <typename E> std::size_t extend_many(E &ext) {
+template <typename E, ExpansionStrategy Strgy>
+std::size_t extend_many(E &ext, KeepSearchPredicate<Strgy> &strgy) {
   std::size_t iter = 0;
-  for (; search_predicate->keepSearch(iter); ++iter) {
+  for (; strgy.keepSearch(iter); ++iter) {
     ext.extend();
     search_predicate->one_solution_was_found.store(!ext.getSolutions().empty(),
                                                    std::memory_order::release);
