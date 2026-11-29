@@ -16,7 +16,7 @@ TEST(ExtendSingleTest, nodes_deterministically_steered_only_once) {
 
   base.extender.emplace(problem, parameters, end.asView(), start.asView());
 
-  extend_many<ExpansionStrategy::Single>(*base.extender);
+  extend_many(*base.extender);
 
   ASSERT_EQ(base.extender->getSolutions().size(), 1);
 
@@ -34,7 +34,7 @@ TEST_P(ExtendSingleTestFixture, search) {
   auto &[problem, parameters, start, end] = base.init(GetParam());
   base.extender.emplace(problem, parameters, end.asView(), start.asView());
 
-  extend_many<ExpansionStrategy::Single>(*base.extender);
+  extend_many(*base.extender);
 
   if (GetParam() == trivial_problem::Kind::NoSolution) {
     ASSERT_TRUE(base.extender->getSolutions().empty());
