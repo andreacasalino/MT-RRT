@@ -124,13 +124,13 @@ std::size_t extend_many_wrapper(E &ext, SolutionFoundElsewhere check) {
 } // namespace detail
 
 template <typename E, ExpansionStrategy Strgy> std::size_t extend_many(E &ext) {
-  return extend_many_wrapper(ext, std::monostate{});
+  return detail::extend_many_wrapper(ext, std::monostate{});
 }
 
 template <typename E, ExpansionStrategy Strgy>
 std::size_t extend_many(E &ext,
                         std::shared_ptr<std::atomic_bool> shared_check) {
-  return extend_many_wrapper(ext, shared_check);
+  return detail::extend_many_wrapper(ext, shared_check);
 }
 
 /////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////
