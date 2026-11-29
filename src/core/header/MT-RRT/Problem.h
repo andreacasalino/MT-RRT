@@ -21,6 +21,11 @@ namespace mt_rrt {
 template <Connector C, Sampler S> struct Problem {
   std::unique_ptr<S> sampler;
   std::unique_ptr<C> connector;
-  ProblemParameters parameters;
+
+  /**
+   * @brief \gamma involved in the near set computation, refer to
+   * Section 1.2.3 of the documentation
+   */
+  Positive gamma;
 };
 } // namespace mt_rrt

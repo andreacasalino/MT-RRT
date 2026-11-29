@@ -50,7 +50,7 @@ template <bool IsDeterministic>
 ExtendResult ExtenderSingle<C, S, T>::extend__(std::span<const float> target) {
   ExtendResult res = this->template extend_<T, IsDeterministic>(
       target_, tree, [this](const Steered &steered) {
-        if (this->problem().parameters.strategy == ExpansionStrategy::Star) {
+        if (this->parameters().strategy == ExpansionStrategy::Star) {
           /////////////// star rewiring ///////////////
           rewiring_.update(*steered.steered, tree, *this->problem().connector);
 

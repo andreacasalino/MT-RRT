@@ -57,6 +57,8 @@ public:
 
   const Problem<C, S> &problem() const { return problem_; };
 
+  const auto &parameters() const { return parameters_; }
+
   const auto &getDeterminismRegulator() const { return determinismRegulator_; }
 
 protected:
@@ -79,6 +81,7 @@ protected:
 
 private:
   Problem<C, S> &problem_;
+  ProblemParameters parameters_;
   std::vector<Sol> solutions_;
   DeterminismRegulator determinismRegulator_;
 };
@@ -114,7 +117,7 @@ std::size_t extend_many(E &ext, std::size_t iter_max,
 
 template <typename E, ExpansionStrategy Strgy, typename SolutionFoundElsewhere>
 std::size_t extend_many_wrapper(E &ext, SolutionFoundElsewhere check) {
-  const auto &pars = ext.problem().parameters;
+  const auto &pars = ext.parameters();
   if (pars.best_effort) {
     return extend_many<E, Strgy, true>(ext, pars.iterations.get(), check);
   } else {
