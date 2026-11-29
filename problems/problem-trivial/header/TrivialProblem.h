@@ -51,12 +51,13 @@ public:
   Description(const std::optional<Seed> &seed, geom::Boxes obstacles,
               SteerIterations steers)
       : Problem<Connector, HyperBox>{
-            .gamma = 10.f,
             .sampler =
                 std::make_unique<HyperBox>(std::vector<float>{-1.f, -1.f},
                                            std::vector<float>{1.f, 1.f}, seed),
             .connector = std::make_unique<Connector>(
-                make_checker(std::move(obstacles)), STEER_DEGREE, steers)} {}
+                make_checker(std::move(obstacles)), STEER_DEGREE, steers)} {
+    this->parameters.gamma.set(10.f);
+  }
 };
 } // namespace trivial_problem
 
