@@ -75,7 +75,7 @@ void ExtenderBidirectional<C, S, T>::extend() {
   const Node *master_added{nullptr};
 
   ////////// master -> slave //////////
-  if (this->determinismRegulator.shallThisBeDeterministic()) {
+  if (this->getDeterminismRegulator().shallThisBeDeterministic()) {
     ExtendResult res = this->template extend_<T, true>(
         slave_->root()->data().state, *master_, std::monostate{});
 
