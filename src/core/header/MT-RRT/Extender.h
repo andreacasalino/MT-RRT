@@ -65,8 +65,6 @@ protected:
                                problem.sampler->sampleSeed(),
                                problem.parameters.determinism} {}
 
-  struct NoSteeredExtraProcess {};
-
   template <tree::HasBasicMethods T, bool IsDeterministic,
             typename SteeredExtraProcess>
   ExtendResult extend_(std::span<const float> target, T &tree,
@@ -85,15 +83,54 @@ private:
   DeterminismRegulator determinismRegulator_;
 };
 
-template <typename E, ExpansionStrategy Strgy>
-std::size_t extend_many(E &ext, KeepSearchPredicate<Strgy> &strgy) {
+namespace detail {
+template <typename E, ExpansionStrategy Strgy, bool IsBestEffort,
+          typename SolutionFoundElsewhere>
+std::size_t extend_many(E &ext, std::size_t iter_max,
+                        SolutionFoundElsewhere check) {
   std::size_t iter = 0;
-  for (; strgy.keepSearch(iter); ++iter) {
+  for (; iter < iter_max; ++iter) {
     ext.extend();
-    search_predicate->one_solution_was_found.store(!ext.getSolutions().empty(),
-                                                   std::memory_order::release);
+    bool = sol_found = !ext.getSolutions().empty();
+
+    if constexpr (IsBestEffort) {
+      if constexpr (std::is_same_v<SolutionFoundElsewhere,
+                                   std::shared_ptr<std::atomic_bool>>) {
+        if (check->load(std::memory_order_relaxed)) {
+          break;
+        }
+        if (sol_found) {
+          check->store(true, std::memory_order_relaxed);
+        }
+      }
+
+      if (sol_found) {
+        break;
+      }
+    }
   }
   return iter;
+}
+
+template <typename E, ExpansionStrategy Strgy, typename SolutionFoundElsewhere>
+std::size_t extend_many_wrapper(E &ext, SolutionFoundElsewhere check) {
+  const auto &pars = ext.problem().parameters;
+  if (pars.best_effort) {
+    return extend_many<E, Strgy, true>(ext, pars.iterations.get(), check);
+  } else {
+    return extend_many<E, Strgy, false>(ext, pars.iterations.get(), check);
+  }
+}
+} // namespace detail
+
+template <typename E, ExpansionStrategy Strgy> std::size_t extend_many(E &ext) {
+  return extend_many_wrapper(ext, std::monostate{});
+}
+
+template <typename E, ExpansionStrategy Strgy>
+std::size_t extend_many(E &ext,
+                        std::shared_ptr<std::atomic_bool> shared_check) {
+  return extend_many_wrapper(ext, shared_check);
 }
 
 /////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////
@@ -149,8 +186,7 @@ ExtendResult Extender<C, S, Sol>::extend_<T, IsDeterministic>(
       tree.internalize(steer_buffer, *nearest, steer_result->cost2Go);
 
   auto res = Steered{steer_node};
-  if constexpr (!std::is_same_v<decltype(SteeredExtraProcess),
-                                NoSteeredExtraProcess>) {
+  if constexpr (!std::is_same_v<SteeredExtraProcess, std::monostate>) {
     extra_process(res);
   }
   return res;
