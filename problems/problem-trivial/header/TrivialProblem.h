@@ -55,9 +55,9 @@ public:
                 std::make_unique<HyperBox>(std::vector<float>{-1.f, -1.f},
                                            std::vector<float>{1.f, 1.f}, seed),
             .connector = std::make_unique<Connector>(
-                make_checker(std::move(obstacles)), STEER_DEGREE, steers)} {
-    this->parameters.gamma.set(10.f);
-  }
+                make_checker(std::move(obstacles)), STEER_DEGREE, steers),
+            .gamma = 10.f,
+        } {}
 };
 } // namespace trivial_problem
 
