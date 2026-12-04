@@ -121,7 +121,6 @@ make_cluttered_scenario(ExpansionStrategy strategy) {
   return std::make_tuple(std::move(boxes), SteerIterations{3}, pars,
                          all_equals(-1.f), all_equals(1.f));
 }
-} // namespace
 
 std::tuple<geom::Boxes, SteerIterations, ProblemParameters,
            geom::PointAllocated, geom::PointAllocated>
@@ -136,5 +135,14 @@ make_scenario_data(Kind kind, ExpansionStrategy strategy) {
   default: // case Kind::Cluttered:
     return make_cluttered_scenario(strategy);
   }
+}
+} // namespace
+
+ExtendProblem make_scenario(Kind kind, ExpansionStrategy strategy) {
+  auto &&[boxes, steers, params, start, end] =
+      make_scenario_data(kind, strategy);
+
+  return {TrivialProblem{0, std::move(boxes), steers}, std::move(params), start,
+          end};
 }
 } // namespace mt_rrt::trivial_problem
