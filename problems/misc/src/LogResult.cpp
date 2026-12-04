@@ -8,17 +8,14 @@
 #include <LogResult.h>
 
 namespace mt_rrt {
-LogResult::LogResult()
-    : content{std::make_unique<nlohmann::json>()}, scene{(*content)["scene"]},
-      obstacles{scene["obstacles"]}, trees{(*content)["trees"]},
-      solutions{(*content)["solutions"]} {
-  obstacles = nlohmann::json::array();
-  trees = nlohmann::json::array();
-  solutions = nlohmann::json::array();
+LogResult::LogResult() {
+  at_(obstacles_p) = nlohmann::json::array();
+  at_(trees_p) = nlohmann::json::array();
+  at_(solutions_p) = nlohmann::json::array();
 }
 
 void LogResult::addSolution(const Solution &solution) {
-  auto &added = solutions.emplace_back();
+  auto &added = at_(solutions_p).emplace_back();
   added["cost"] = solution.cost();
   auto &sequence = added["sequence"];
   sequence = nlohmann::json::array();

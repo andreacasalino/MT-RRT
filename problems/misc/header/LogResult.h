@@ -14,6 +14,7 @@
 #include <JsonConversions.h>
 #include <Logger.h>
 
+#include <filesystem>
 #include <memory>
 #include <string_view>
 
@@ -34,27 +35,34 @@ public:
   LogResult(LogResult &&) = default;
   LogResult &operator=(LogResult &&) = default;
 
-  const auto &get() const { return *content; }
+  const auto &get() const { return content; }
 
-  nlohmann::json &addToScene(const std::string &key) { return scene[key]; }
+  nlohmann::json &addToScene(const std::string &key) {
+    return at_(scene_p)[key];
+  }
 
   template <RecognizedObstacle O> void addObstacle(const O &subject) {
-    auto &added = obstacles.emplace_back();
+    auto &added = at_(obstacles_p).emplace_back();
     to_json(added, subject);
     added["type"] = O::type_name;
   }
 
-  void addTree(const Nodes &tree) { to_json(trees.emplace_back(), tree); }
+  void addTree(const Nodes &tree) {
+    to_json(at_(trees_p).emplace_back(), tree);
+  }
 
   void addSolution(const Solution &solution);
 
   void addPlannerSolution(const PlannerSolution &sol);
 
 private:
-  std::unique_ptr<nlohmann::json> content;
-  nlohmann::json &scene = (*content)["scene"];
-  nlohmann::json &obstacles = scene["obstacles"];
-  nlohmann::json &trees = (*content)["trees"];
-  nlohmann::json &solutions = (*content)["solutions"];
+  nlohmann::json content;
+
+  std::filesystem::path scene_p{"scene"};
+  std::filesystem::path obstacles_p{scene_p / "obstacles"};
+  std::filesystem::path trees_p{"trees"};
+  std::filesystem::path solutions_p{"solutions"};
+
+  nlohmann::json &at_(const std::filesystem::path &p);
 };
 } // namespace mt_rrt
