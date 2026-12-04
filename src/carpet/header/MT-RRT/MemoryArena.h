@@ -11,25 +11,23 @@
 #include <span>
 
 namespace mt_rrt {
-// TODO is not an ObjectPool as new chunks are keep allocated. It is not
-// preallocated in advance ... change name
-template <typename T> class ObjectPool {
+template <typename T> class MemoryArena {
 public:
-  ObjectPool(std::size_t chunk_capacity = 1000)
+  MemoryArena(std::size_t chunk_capacity = 1000)
       : chunk_capacity_{chunk_capacity}, head_{Chunk::make(chunk_capacity_)},
         tail_{head_} {}
 
-  ~ObjectPool() {
+  ~MemoryArena() {
     for (Chunk *current = head_; current; current = current->next) {
       delete[] current->buffer;
     }
   }
 
-  ObjectPool(const ObjectPool &) = delete;
-  ObjectPool &operator=(const ObjectPool &) = delete;
+  MemoryArena(const MemoryArena &) = delete;
+  MemoryArena &operator=(const MemoryArena &) = delete;
 
-  ObjectPool(ObjectPool &&) = delete;
-  ObjectPool &operator=(ObjectPool &&) = delete;
+  MemoryArena(MemoryArena &&) = delete;
+  MemoryArena &operator=(MemoryArena &&) = delete;
 
   std::span<const T> push(std::span<const T> to_add) {
     std::size_t residual = chunk_capacity_ - tail_->len;
@@ -47,13 +45,11 @@ public:
 
 private:
   struct Chunk {
-    static Chunk *make(std::size_t cap) {
-      return new Chunk{.buffer = new T[cap], .len = 0};
-    }
+    static Chunk *make(std::size_t cap) { return new Chunk{new T[cap]}; }
 
-    Chunk *next{nullptr};
     T *buffer{nullptr};
-    std::size_t len;
+    Chunk *next{nullptr};
+    std::size_t len{0};
   };
 
   std::size_t chunk_capacity_;

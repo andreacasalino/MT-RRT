@@ -8,5 +8,5 @@
 #include <MT-RRT/Nodes.h>
 
 namespace mt_rrt {
-Nodes::Nodes() : statesPool_{std::make_unique<ObjectPool<float>>()} {};
+Nodes::Nodes() : arena_{std::make_unique<MemoryArena<float>>()} {};
 } // namespace mt_rrt
