@@ -63,6 +63,13 @@ private:
   std::filesystem::path trees_p{"trees"};
   std::filesystem::path solutions_p{"solutions"};
 
-  nlohmann::json &at_(const std::filesystem::path &p);
+  nlohmann::json &at_(const std::filesystem::path &p) {
+    nlohmann::json *ptr = &content;
+    for (const auto &pp : p) {
+      auto &next = (*ptr)[pp];
+      ptr = &next;
+    }
+    return *ptr;
+  }
 };
 } // namespace mt_rrt
