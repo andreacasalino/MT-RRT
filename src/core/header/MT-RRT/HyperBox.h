@@ -40,7 +40,7 @@ public:
   std::vector<float> maxCorner() const noexcept;
 
   std::unique_ptr<HyperBox> copy() const final {
-    static thread_local std::vector<float> buffer;
+    std::vector<float> buffer;
     buffer.clear();
     for (int k = 0; k < min_corner.size(); ++k) {
       buffer.push_back(min_corner[k] + delta_corner[k]);
