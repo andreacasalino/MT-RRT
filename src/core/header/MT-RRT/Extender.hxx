@@ -108,19 +108,25 @@ void Extender<C, S, Sol>::extend_(std::span<const float> target, T &tree,
     }
     return;
   }
-  if constexpr (IsDeterministic) {
-    if (steer_result->target_was_reached) {
+
+  auto steer_ = [&](std::span<const float> state) {
+    const Node *steer_node =
+        tree.internalize(state, *nearest, steer_result->cost2Go);
+    if constexpr (!std::is_same_v<OnSteered, std::monostate>) {
+      on_steered(steer_node);
+    }
+  };
+
+  if (steer_result->target_was_reached) {
+    if constexpr (IsDeterministic) {
       if constexpr (!std::is_same_v<OnTargetReached, std::monostate>) {
         on_target_reached(nearest, steer_result->cost2Go);
       }
-      return;
+    } else {
+      steer_(target);
     }
-  }
-
-  const Node *steer_node =
-      tree.internalize(steer_buffer_, *nearest, steer_result->cost2Go);
-  if constexpr (!std::is_same_v<OnSteered, std::monostate>) {
-    on_steered(steer_node);
+  } else {
+    steer_(steer_buffer_);
   }
 }
 
