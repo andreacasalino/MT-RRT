@@ -45,7 +45,8 @@ private:
 
 template <Connector C, Sampler S, tree::HasBasicMethods T>
 void ExtenderSingle<C, S, T>::extend() {
-  auto on_steered = [&](Node *steered) {
+  auto on_steered = [&](const Node *steered_const) {
+    Node *steered = const_cast<Node *>(steered_const);
     if (this->parameters().strategy == ExpansionStrategy::Star) {
       /////////////// star rewiring ///////////////
       rewiring_.update(*steered, tree, *this->problem().connector);

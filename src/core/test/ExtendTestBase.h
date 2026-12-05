@@ -9,7 +9,7 @@
 
 #include <gtest/gtest.h>
 
-#include <MT-RRT/Extender.h>
+#include <MT-RRT/Extender.hxx>
 #include <MT-RRT/ExtenderBidir.h>
 #include <MT-RRT/ExtenderSingle.h>
 

@@ -34,11 +34,11 @@ std::unique_ptr<Checker> make_checker(geom::Boxes obstacles) {
 TrivialProblem::TrivialProblem(const std::optional<Seed> &seed,
                                geom::Boxes obstacles, SteerIterations steers)
     : Problem<Connector, HyperBox>{
+          .connector = std::make_unique<Connector>(
+              make_checker(std::move(obstacles)), STEER_DEGREE, steers),
           .sampler =
               std::make_unique<HyperBox>(std::vector<float>{-1.f, -1.f},
                                          std::vector<float>{1.f, 1.f}, seed),
-          .connector = std::make_unique<Connector>(
-              make_checker(std::move(obstacles)), STEER_DEGREE, steers),
           .gamma = 10.f,
       } {}
 
