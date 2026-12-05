@@ -41,7 +41,7 @@ struct NearSetHandler {
   template <Connector C> void tryAdd(Node &node, C &connector) {
     if (node.data().parent == &pivot) [[unlikely]] {
       near_set.emplace_back(
-          NearSetElement{&node, node.cost2Root(), pivot.cost2Go.get()});
+          NearSetElement{&node, node.cost2Root(), pivot.data().cost2Go.get()});
       return;
     }
 

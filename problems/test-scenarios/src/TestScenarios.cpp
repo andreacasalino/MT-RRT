@@ -145,4 +145,13 @@ ExtendProblem make_scenario(Kind kind, ExpansionStrategy strategy) {
   return {TrivialProblem{0, std::move(boxes), steers}, std::move(params), start,
           end};
 }
+
+Solution solution_from_points(std::vector<std::array<float, 2>> points) {
+  Solution res{points.front()};
+  for (std::size_t k = 1; k < points.size(); ++k) {
+    auto dist = euclidean_distance(points[k - 1], points[k]);
+    res.add(points[k], Positive{dist});
+  }
+  return res;
+}
 } // namespace mt_rrt::trivial_problem

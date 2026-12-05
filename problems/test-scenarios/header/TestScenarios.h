@@ -5,6 +5,8 @@
 #include <Geometry.h>
 #include <TrivialProblem.h>
 
+#include <array>
+
 namespace mt_rrt::trivial_problem {
 enum class Kind { Empty, NoSolution, SmallObstacle, Cluttered };
 
@@ -25,4 +27,6 @@ bool check_solutions(const trivial_problem::Checker &scenario,
                      const geom::Point &start, const geom::Point &end);
 
 bool check_loopy_connections(const Nodes &tree);
+
+Solution solution_from_points(std::vector<std::array<float, 2>> points);
 } // namespace mt_rrt::trivial_problem
