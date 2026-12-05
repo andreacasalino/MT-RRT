@@ -46,14 +46,15 @@ void Rewiring::computeRewires(NearSetHandler &handler, C &connector) {
 
   // check for rewires
   rewires_.clear();
-  for (auto [node, nodeCost2Root, cost2GoPrev] : handler.near_set) {
-    if (node->data().parent == nullptr) {
+  for (const auto &el : handler.near_set) {
+    if (el.element->data().parent == nullptr) {
       // root can't be rewired
       continue;
     }
-    float cost2RootRewired = cost2RootPivot + cost2GoPrev.get();
-    if (cost2RootRewired < nodeCost2Root.get()) {
-      rewires_.emplace_back(Rewire{const_cast<Node *>(node), cost2GoPrev});
+    float cost2RootRewired = cost2RootPivot + el.cost2go.get();
+    if (cost2RootRewired < el.cost2Root.get()) {
+      rewires_.emplace_back(
+          Rewire{const_cast<Node *>(el.element), el.cost2go.get()});
     }
   }
 }
