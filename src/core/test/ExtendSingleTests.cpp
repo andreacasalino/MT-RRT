@@ -12,7 +12,7 @@ TEST(ExtendSingleTest, nodes_deterministically_steered_only_once) {
   ExtendTestBase<TheExtender, ExpansionStrategy::Single> base;
   auto &[problem, parameters, start, end] =
       base.init(trivial_problem::Kind::Empty);
-  parameters.determinism.set(1.f);
+  parameters.determinism.set(0.f);
 
   base.extender.emplace(problem, parameters, end.asView(), start.asView());
 
