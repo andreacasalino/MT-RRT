@@ -26,7 +26,7 @@ TEST(ExtendSingleTest, nodes_deterministically_steered_only_once) {
   ASSERT_TRUE(solutions_ok);
 }
 
-TEST(ExtendSingleTest, only_random) { // TODO add for bidirectional test too
+TEST(ExtendSingleTest, only_random) {
   ExtendTestBase<TheExtender, ExpansionStrategy::Single> base;
   auto &[problem, parameters, start, end] =
       base.init(trivial_problem::Kind::Empty);
