@@ -110,8 +110,8 @@ EuclidianConnector<ConstraintsChecker>::steer(std::span<const float> start,
           return TraverseResult{.target_was_reached = true,
                                 .cost2Go = Positive{distance_tot}};
         }
-        break;
       }
+      break;
     }
 
     distance_done += data_.quantized_advancement.get();
