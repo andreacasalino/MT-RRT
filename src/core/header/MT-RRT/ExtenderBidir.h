@@ -75,7 +75,7 @@ void ExtenderBidirectional<C, S, T>::extend() {
 
   ////////// master -> slave //////////
   if (this->getDeterminismRegulator().shallThisBeDeterministic()) {
-    ExtendResult res = this->extend_to_target(
+    this->extend_to_target(
         slave_->root()->data().state, *master_, std::monostate{},
         [this](const Node *pivot, Positive cost2Go) {
           // new solution: master reaches directly the slave root
@@ -83,16 +83,16 @@ void ExtenderBidirectional<C, S, T>::extend() {
         },
         [&](const Node *steered) { master_added = steered; });
   } else {
-    ExtendResult res = this->extend_to_sampled(
+    this->extend_to_sampled(
         this->sampleState(), *master_, std::monostate{},
         [&](const Node *steered) { master_added = steered; });
   }
 
   ////////// slave -> master //////////
   if (master_added) {
-    ExtendResult res = this->template extend_to_target(
+    this->template extend_to_target(
         master_added->data().state, *slave_, std::monostate{},
-        [this](const Node *pivot, Positive cost2Go) {
+        [&](const Node *pivot, Positive cost2Go) {
           // new solution
           this->pushSolution_(*master_added, *pivot, cost2Go);
         },

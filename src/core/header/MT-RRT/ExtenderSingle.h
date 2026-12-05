@@ -45,18 +45,17 @@ private:
 
 template <Connector C, Sampler S, tree::HasBasicMethods T>
 void ExtenderSingle<C, S, T>::extend() {
-  auto on_steered = [](Node *steered) {
+  auto on_steered = [&](Node *steered) {
     if (this->parameters().strategy == ExpansionStrategy::Star) {
       /////////////// star rewiring ///////////////
-      rewiring_.update(*const_cast<Node *>(steered.steered), tree,
-                       *this->problem().connector);
+      rewiring_.update(*steered, tree, *this->problem().connector);
 
       if constexpr (tree::HasCustomRewiring<T, C>) {
-        tree.applyRewiring(*steered.steered, rewiring_.getRewires(),
+        tree.applyRewiring(*steered, rewiring_.getRewires(),
                            *this->problem().connector);
       } else {
         for (const auto &rew : rewiring_.getRewires()) {
-          rew.involved_node->setParent(*steered.steered, rew.updatedCost2Go);
+          rew.involved_node->setParent(*steered, rew.updatedCost2Go);
         }
       }
     }
