@@ -13,9 +13,8 @@ TEST(ExtendBidirTest, nodes_deterministically_steered_only_once) {
   auto &[problem, parameters, start, end] =
       base.init(trivial_problem::Kind::Empty);
   parameters.determinism.set(1.f);
-
-  base.extender.emplace(problem, parameters, end.asView(),
-                        TreeBase{start.asView()});
+  parameters.best_effort = true;
+  base.extender.emplace(problem, parameters, start.asView(), end.asView());
 
   extend_many(*base.extender);
 
@@ -33,9 +32,12 @@ struct ExtendBidirTestFixture
 TEST_P(ExtendBidirTestFixture, search) {
   ExtendTestBase<TheExtender, ExpansionStrategy::Bidir> base;
   auto &[problem, parameters, start, end] = base.init(GetParam());
-  parameters.best_effort = true;
-  base.extender.emplace(problem, parameters, end.asView(),
-                        TreeBase{start.asView()});
+  if (GetParam() == trivial_problem::Kind::SmallObstacle) {
+    parameters.iterations.set(500);
+  } else {
+    parameters.iterations.set(100);
+  }
+  base.extender.emplace(problem, parameters, start.asView(), end.asView());
 
   extend_many(*base.extender);
 
