@@ -19,7 +19,8 @@ public:
   Nodes();
 
   Node &make(std::span<const float> state) {
-    return last_created_.emplace(state);
+    auto state_internalized = arena_->push(state);
+    return last_created_.emplace(state_internalized);
   }
 
   void internalizeLast() {
