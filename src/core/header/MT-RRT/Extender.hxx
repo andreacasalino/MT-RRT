@@ -110,11 +110,12 @@ void Extender<C, S, Sol>::extend_(std::span<const float> target, T &tree,
   }
 
   auto steer_ = [&](std::span<const float> state) {
-    const Node *steer_node =
-        tree.internalize(state, *nearest, steer_result->cost2Go);
+    Node &steered_node = tree.make(state);
+    steered_node.setParent(*nearest, steer_result->cost2Go);
     if constexpr (!std::is_same_v<OnSteered, std::monostate>) {
-      on_steered(steer_node);
+      on_steered(steered_node);
     }
+    tree.internalizeLast();
   };
 
   if (steer_result->target_was_reached) {

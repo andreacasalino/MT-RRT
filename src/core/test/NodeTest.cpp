@@ -5,8 +5,18 @@
 
 using namespace mt_rrt;
 
+struct NodesFixture : Nodes {
+  using Nodes::Nodes;
+
+  Node &push(std::span<const float> vals) {
+    auto &res = make(vals);
+    internalizeLast();
+    return res;
+  }
+};
+
 TEST(NodeTest, nodes_creation) {
-  Nodes allocator;
+  NodesFixture allocator;
   const Node *root{nullptr};
 
   {
@@ -36,7 +46,7 @@ TEST(NodeTest, nodes_creation) {
 }
 
 TEST(NodeTest, nodes_chain) {
-  Nodes allocator;
+  NodesFixture allocator;
 
   std::size_t S = 5;
 

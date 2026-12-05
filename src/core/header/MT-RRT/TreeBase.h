@@ -33,12 +33,9 @@ public:
 
   const Node *root() const { return &nodes_.getNodes().front(); }
 
-  const Node *internalize(std::span<const float> state, const Node &parent,
-                          const Positive &cost2Go) {
-    auto &added = nodes_.push(state);
-    added.setParent(parent, cost2Go);
-    return &added;
-  }
+  Node &make(std::span<const float> state) { return nodes_.make(state); }
+
+  void internalizeLast() { nodes_.internalizeLast(); }
 
 private:
   Nodes nodes_;
