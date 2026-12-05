@@ -82,6 +82,7 @@ private:
   }
 
   Data data_;
+  std::vector<float> current_buffer_;
 };
 
 /////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////
@@ -93,10 +94,9 @@ EuclidianConnector<ConstraintsChecker>::steer(std::span<const float> start,
                                               std::vector<float> &reached) {
   float distance_tot = euclidean_distance(start, target);
   float distance_done{0};
-  static thread_local std::vector<float> current;
   if constexpr (SegmentConstraintsChecker<ConstraintsChecker>) {
-    current.clear();
-    current.insert(current.end(), start.begin(), start.end());
+    current_buffer_.clear();
+    current_buffer_.insert(current_buffer_.end(), start.begin(), start.end());
   }
 
   for (std::size_t i{0}; i < data_.steers.get(); ++i) {
@@ -106,7 +106,7 @@ EuclidianConnector<ConstraintsChecker>::steer(std::span<const float> start,
         return TraverseResult{.target_was_reached = true,
                               .cost2Go = Positive{distance_tot}};
       } else {
-        if (data_.checker->check_from_to(current, target)) {
+        if (data_.checker->check_from_to(current_buffer_, target)) {
           return TraverseResult{.target_was_reached = true,
                                 .cost2Go = Positive{distance_tot}};
         }
@@ -122,7 +122,7 @@ EuclidianConnector<ConstraintsChecker>::steer(std::span<const float> start,
       reached.push_back(scale_complement * start[i] + scale * target[i]);
     }
 
-    bool can_advance = canAdvance_(current, reached);
+    bool can_advance = canAdvance_(current_buffer_, reached);
     if (!can_advance) {
       if (i == 0) {
         distance_done = 0;
@@ -132,13 +132,13 @@ EuclidianConnector<ConstraintsChecker>::steer(std::span<const float> start,
       break;
     }
 
-    std::swap(current, reached);
+    std::swap(current_buffer_, reached);
   }
 
   if (distance_done == 0) {
     return std::nullopt;
   } else {
-    std::swap(current, reached);
+    std::swap(current_buffer_, reached);
     return TraverseResult{.target_was_reached = false,
                           .cost2Go = Positive{distance_done}};
   }
