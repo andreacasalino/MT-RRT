@@ -32,8 +32,8 @@ struct ExtendBidirTestFixture
 
 TEST_P(ExtendBidirTestFixture, search) {
   ExtendTestBase<TheExtender, ExpansionStrategy::Bidir> base;
-  auto &[problem, parameters, start, end] =
-      base.init(trivial_problem::Kind::Empty);
+  auto &[problem, parameters, start, end] = base.init(GetParam());
+  parameters.best_effort = true;
   base.extender.emplace(problem, parameters, end.asView(),
                         TreeBase{start.asView()});
 
