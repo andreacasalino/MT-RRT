@@ -39,6 +39,12 @@ struct NearSetHandler {
   NearSetHandler(Positive r, Node &pvt, std::vector<NearSetElement> &set);
 
   template <Connector C> void tryAdd(Node &node, C &connector) {
+    if (node.data().parent == &pivot) [[unlikely]] {
+      near_set.emplace_back(
+          NearSetElement{&node, node.cost2Root(), pivot.cost2Go.get()});
+      return;
+    }
+
     auto cost2Go = connector.minCost2Go(node.data().state, pivot.data().state);
     if (ray.get() < cost2Go.get()) {
       return;
