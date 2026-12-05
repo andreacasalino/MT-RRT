@@ -25,17 +25,6 @@ template <Connector C, typename T>
 const Node *find_nearest_neighbour(std::span<const float> state, const T &tree,
                                    const C &connector);
 
-using ExtendNotPossible = std::monostate;
-struct TargetReached {
-  Positive cost2Go;
-  // the existing node in the tree, from which the target is reachable
-  const Node *pivot;
-};
-struct Steered {
-  const Node *steered;
-};
-using ExtendResult = std::variant<ExtendNotPossible, TargetReached, Steered>;
-
 template <typename S>
 concept FoundSolution = requires(const S obj_const) {
   { obj_const.costTot } -> std::same_as<const float &>;
@@ -67,10 +56,23 @@ protected:
         determinismRegulator_{problem.sampler->sampleSeed(),
                               parameters.determinism} {}
 
-  template <tree::HasBasicMethods T, bool IsDeterministic,
-            typename SteeredExtraProcess>
-  ExtendResult extend_(std::span<const float> target, T &tree,
-                       SteeredExtraProcess extra_process);
+  template <typename T, typename OnExtensionNotPossible, typename OnSteered>
+  void extend_to_sampled(std::span<const float> target, T &tree,
+                         OnExtensionNotPossible on_not_possible,
+                         OnSteered on_steered) {
+    this->template extend_<T, false>(target, tree, on_not_possible,
+                                     std::monostate{}, on_steered);
+  }
+
+  template <typename T, typename OnExtensionNotPossible,
+            typename OnTargetReached, typename OnSteered>
+  void extend_to_target(std::span<const float> target, T &tree,
+                        OnExtensionNotPossible on_not_possible,
+                        OnTargetReached on_target_reached,
+                        OnSteered on_steered) {
+    this->template extend_<T, true>(target, tree, on_not_possible,
+                                    on_target_reached, on_steered);
+  }
 
   std::span<const float> sampleState() {
     static thread_local std::vector<float> buffer;
@@ -80,6 +82,13 @@ protected:
   }
 
 private:
+  template <tree::HasBasicMethods T, bool IsDeterministic,
+            typename OnExtensionNotPossible, typename OnTargetReached,
+            typename OnSteered>
+  void extend_(std::span<const float> target, T &tree,
+               OnExtensionNotPossible on_not_possible,
+               OnTargetReached on_target_reached, OnSteered on_steered);
+
   Problem<C, S> &problem_;
   ProblemParameters parameters_;
   std::vector<Sol> solutions_;
@@ -87,130 +96,4 @@ private:
 
   std::vector<float> steer_buffer_;
 };
-
-namespace detail {
-template <typename E, bool IsBestEffort, typename SolutionFoundElsewhere>
-std::size_t extend_many(E &ext, std::size_t iter_max,
-                        SolutionFoundElsewhere check) {
-  std::size_t iter = 0;
-  for (; iter < iter_max; ++iter) {
-    ext.extend();
-    bool sol_found = !ext.getSolutions().empty();
-
-    if constexpr (IsBestEffort) {
-      if constexpr (std::is_same_v<SolutionFoundElsewhere,
-                                   std::shared_ptr<std::atomic_bool>>) {
-        if (check->load(std::memory_order_relaxed)) {
-          break;
-        }
-        if (sol_found) {
-          check->store(true, std::memory_order_relaxed);
-        }
-      }
-
-      if (sol_found) {
-        break;
-      }
-    }
-  }
-  return iter;
-}
-
-template <typename E, typename SolutionFoundElsewhere>
-std::size_t extend_many_wrapper(E &ext, SolutionFoundElsewhere check) {
-  const auto &pars = ext.parameters();
-  if (pars.best_effort) {
-    return extend_many<E, true>(ext, pars.iterations.get(), check);
-  } else {
-    return extend_many<E, false>(ext, pars.iterations.get(), check);
-  }
-}
-} // namespace detail
-
-template <typename E> std::size_t extend_many(E &ext) {
-  return detail::extend_many_wrapper(ext, std::monostate{});
-}
-
-template <typename E>
-std::size_t extend_many(E &ext,
-                        std::shared_ptr<std::atomic_bool> shared_check) {
-  return detail::extend_many_wrapper(ext, shared_check);
-}
-
-/////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////
-
-template <Connector C, typename T>
-const Node *find_nearest_neighbour(std::span<const float> state, const T &tree,
-                                   C &connector) {
-  if constexpr (tree::HasCustomNearestNeighbour<T, C>) {
-    return tree.nearestNeighbour(state, connector).closest;
-  }
-
-  else if constexpr (tree::HasIter<T>) {
-    NearestNeighbour query{state};
-    for_each_nodes(tree.iter(), [&](const Node &candidate) {
-      query.update(candidate, connector);
-    });
-    return query.closest;
-  }
-}
-
-template <Connector C, Sampler S, FoundSolution Sol>
-template <tree::HasBasicMethods T, bool IsDeterministic,
-          typename SteeredExtraProcess>
-ExtendResult Extender<C, S, Sol>::extend_(std::span<const float> target,
-                                          T &tree,
-                                          SteeredExtraProcess extra_process) {
-  const Node *nearest =
-      find_nearest_neighbour(target, tree, *problem_.connector);
-  if (!nearest) {
-    return ExtendNotPossible{};
-  }
-  if constexpr (IsDeterministic) {
-    if (!determinismRegulator_.insert(*nearest, target.data())) {
-      return ExtendNotPossible{};
-    }
-  }
-
-  steer_buffer_.clear();
-
-  auto steer_result =
-      problem_.connector->steer(nearest->data().state, target, steer_buffer_);
-  if (!steer_result.has_value()) {
-    return ExtendNotPossible{};
-  }
-  if constexpr (IsDeterministic) {
-    if (steer_result->target_was_reached) {
-      return TargetReached{steer_result->cost2Go, nearest};
-    }
-  }
-
-  const Node *steer_node =
-      tree.internalize(steer_buffer_, *nearest, steer_result->cost2Go);
-
-  auto res = Steered{steer_node};
-  if constexpr (!std::is_same_v<SteeredExtraProcess, std::monostate>) {
-    extra_process(res);
-  }
-  return res;
-}
-
-template <Connector C, Sampler S, FoundSolution Sol>
-std::optional<Solution> Extender<C, S, Sol>::materializeBestSolution() const {
-  auto it_best = std::min_element(
-      solutions_.begin(), solutions_.end(),
-      [&](const auto &a, const auto &b) { return a.costTot < b.costTot; });
-
-  return it_best == solutions_.end()
-             ? std::nullopt
-             : std::make_optional(it_best->materialize());
-}
-
-template <Connector C, Sampler S, FoundSolution Sol>
-std::vector<Solution> Extender<C, S, Sol>::materializeAllSolutions() const {
-  auto rng = solutions_ | std::views::transform([](const auto &sol) {
-               return sol.materialize();
-             });
-  return {rng.begin(), rng.end()};
-}
 } // namespace mt_rrt

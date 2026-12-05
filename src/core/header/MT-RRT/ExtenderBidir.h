@@ -75,43 +75,28 @@ void ExtenderBidirectional<C, S, T>::extend() {
 
   ////////// master -> slave //////////
   if (this->getDeterminismRegulator().shallThisBeDeterministic()) {
-    ExtendResult res = this->template extend_<T, true>(
-        slave_->root()->data().state, *master_, std::monostate{});
-
-    std::visit(
-        [&](const auto &res) {
-          if constexpr (std::is_same_v<decltype(res), const TargetReached &>) {
-            // new solution: master reaches directly the slave root
-            this->pushSolution_(*res.pivot, *slave_->root(), res.cost2Go);
-          }
-
-          else if constexpr (std::is_same_v<decltype(res), const Steered &>) {
-            master_added = res.steered;
-          }
+    ExtendResult res = this->extend_to_target(
+        slave_->root()->data().state, *master_, std::monostate{},
+        [this](const Node *pivot, Positive cost2Go) {
+          // new solution: master reaches directly the slave root
+          this->pushSolution_(*pivot, *slave_->root(), cost2Go);
         },
-        res);
-  }
-
-  else {
-    ExtendResult res = this->template extend_<T, false>(
-        this->sampleState(), *master_, std::monostate{});
-
-    if (const Steered *as_steered = std::get_if<Steered>(&res); as_steered) {
-      master_added = as_steered->steered;
-    }
+        [&](const Node *steered) { master_added = steered; });
+  } else {
+    ExtendResult res = this->extend_to_sampled(
+        this->sampleState(), *master_, std::monostate{},
+        [&](const Node *steered) { master_added = steered; });
   }
 
   ////////// slave -> master //////////
   if (master_added) {
-    ExtendResult res = this->template extend_<T, true>(
-        master_added->data().state, *slave_, std::monostate{});
-
-    if (const TargetReached *trg_reached = std::get_if<TargetReached>(&res);
-        trg_reached) {
-      // new solution
-      this->pushSolution_(*master_added, *trg_reached->pivot,
-                          trg_reached->cost2Go);
-    }
+    ExtendResult res = this->template extend_to_target(
+        master_added->data().state, *slave_, std::monostate{},
+        [this](const Node *pivot, Positive cost2Go) {
+          // new solution
+          this->pushSolution_(*master_added, *pivot, cost2Go);
+        },
+        std::monostate{});
   }
 }
 } // namespace mt_rrt
