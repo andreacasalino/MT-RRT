@@ -28,7 +28,6 @@ struct NearestNeighbour {
 };
 
 struct NearSetElement {
-  bool isRoot;
   const Node *element;
   Positive cost2Root;
   Positive cost2go;
@@ -40,14 +39,17 @@ struct NearSetHandler {
   NearSetHandler(Positive r, Node &pvt, std::vector<NearSetElement> &set);
 
   template <Connector C> void tryAdd(Node &node, C &connector) {
+    auto cost2Go = connector.minCost2Go(node.data().state, pivot.data().state);
+    if (ray.get() < cost2Go.get()) {
+      return;
+    }
+
     static thread_local std::vector<float> buffer;
     buffer.clear();
     auto res = connector.steer(node.data().state, pivot.data().state, buffer);
-    if (res.has_value() && res->target_was_reached &&
-        res->cost2Go.get() <= ray.get()) {
-      near_set.emplace_back(NearSetElement{node.data().parent == nullptr, &node,
-                                           node.cost2Root(),
-                                           res->cost2Go.get()});
+    if (res.has_value() && res->target_was_reached) {
+      near_set.emplace_back(
+          NearSetElement{&node, node.cost2Root(), cost2Go.get()});
     }
   }
 

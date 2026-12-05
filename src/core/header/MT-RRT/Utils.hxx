@@ -15,6 +15,7 @@
 namespace mt_rrt {
 template <Connector C, typename T>
 void Rewiring::update(Node &pivot, const T &tree, C &connector) {
+  near_set_.clear();
   rewires_.clear();
   NearSetHandler handler{nearSetRay(tree.size()), pivot, near_set_};
 
@@ -46,8 +47,8 @@ void Rewiring::computeRewires(NearSetHandler &handler, C &connector) {
 
   // check for rewires
   std::vector<Rewire> res;
-  for (auto [isRoot, node, nodeCost2Root, cost2GoPrev] : handler.near_set) {
-    if (isRoot) {
+  for (auto [node, nodeCost2Root, cost2GoPrev] : handler.near_set) {
+    if (node->data().parent == nullptr) {
       // root can't be rewired
       continue;
     }
