@@ -109,12 +109,4 @@ private:
                      DeterministicSteerRegisterHash>
       register_;
 };
-
-template <ExpansionStrategy ExpansionStrategyT> struct KeepSearchPredicate {
-  const ProblemParameters &parameters;
-
-  std::atomic_bool one_solution_was_found = false;
-
-  [[nodiscard]] bool keepSearch(std::size_t iter) const;
-};
 } // namespace mt_rrt

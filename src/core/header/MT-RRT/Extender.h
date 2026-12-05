@@ -84,6 +84,8 @@ private:
   ProblemParameters parameters_;
   std::vector<Sol> solutions_;
   DeterminismRegulator determinismRegulator_;
+
+  std::vector<float> steer_buffer_;
 };
 
 namespace detail {
@@ -170,11 +172,10 @@ ExtendResult Extender<C, S, Sol>::extend_(std::span<const float> target,
     }
   }
 
-  static thread_local std::vector<float> steer_buffer;
-  steer_buffer.clear();
+  steer_buffer_.clear();
 
   auto steer_result =
-      problem_.connector->steer(nearest->data().state, target, steer_buffer);
+      problem_.connector->steer(nearest->data().state, target, steer_buffer_);
   if (!steer_result.has_value()) {
     return ExtendNotPossible{};
   }
@@ -185,7 +186,7 @@ ExtendResult Extender<C, S, Sol>::extend_(std::span<const float> target,
   }
 
   const Node *steer_node =
-      tree.internalize(steer_buffer, *nearest, steer_result->cost2Go);
+      tree.internalize(steer_buffer_, *nearest, steer_result->cost2Go);
 
   auto res = Steered{steer_node};
   if constexpr (!std::is_same_v<SteeredExtraProcess, std::monostate>) {

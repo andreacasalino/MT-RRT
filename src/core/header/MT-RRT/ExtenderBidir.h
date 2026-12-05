@@ -40,13 +40,12 @@ public:
 
 private:
   struct RAIISwapper {
-    T **m;
-    T **s;
+    ExtenderBidirectional *source;
 
     ~RAIISwapper() {
-      T *tmp = *m;
-      *m = *s;
-      *s = tmp;
+      T *tmp = source->master_;
+      source->master_ = source->slave_;
+      source->slave_ = tmp;
     }
   };
 
@@ -70,7 +69,7 @@ private:
 
 template <Connector C, Sampler S, tree::HasBasicMethods T>
 void ExtenderBidirectional<C, S, T>::extend() {
-  RAIISwapper swapper{&master_, &slave_};
+  RAIISwapper swapper{this};
 
   const Node *master_added{nullptr};
 
