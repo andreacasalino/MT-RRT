@@ -82,7 +82,7 @@ private:
   }
 
   Data data_;
-  std::vector<float> current_buffer_;
+  std::vector<float> next_pos_candidate_;
 };
 
 /////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////
@@ -94,11 +94,8 @@ EuclidianConnector<ConstraintsChecker>::steer(std::span<const float> start,
                                               std::vector<float> &reached) {
   float distance_tot = euclidean_distance(start, target);
   float distance_done{0};
-  if constexpr (SegmentConstraintsChecker<ConstraintsChecker>) {
-    current_buffer_.clear();
-    current_buffer_.insert(current_buffer_.end(), start.begin(), start.end());
-  }
-
+  reached.clear();
+  reached.insert(reached.end(), start.begin(), start.end());
   for (std::size_t i{0}; i < data_.steers.get(); ++i) {
     if (std::abs(distance_tot - distance_done) <=
         data_.quantized_advancement.get()) {
@@ -106,7 +103,7 @@ EuclidianConnector<ConstraintsChecker>::steer(std::span<const float> start,
         return TraverseResult{.target_was_reached = true,
                               .cost2Go = Positive{distance_tot}};
       } else {
-        if (data_.checker->check_from_to(current_buffer_, target)) {
+        if (data_.checker->check_from_to(reached, target)) {
           return TraverseResult{.target_was_reached = true,
                                 .cost2Go = Positive{distance_tot}};
         }
@@ -114,31 +111,26 @@ EuclidianConnector<ConstraintsChecker>::steer(std::span<const float> start,
       break;
     }
 
-    distance_done += data_.quantized_advancement.get();
-    float scale = distance_done / distance_tot;
+    float next_distance = distance_done + data_.quantized_advancement.get();
+    float scale = next_distance / distance_tot;
     float scale_complement = 1.f - scale;
-    reached.clear();
+    next_pos_candidate_.clear();
     for (int i = 0; i < start.size(); ++i) {
-      reached.push_back(scale_complement * start[i] + scale * target[i]);
+      next_pos_candidate_.push_back(scale_complement * start[i] +
+                                    scale * target[i]);
     }
 
-    bool can_advance = canAdvance_(current_buffer_, reached);
+    bool can_advance = canAdvance_(reached, next_pos_candidate_);
     if (!can_advance) {
-      if (i == 0) {
-        distance_done = 0;
-      } else {
-        distance_done -= data_.quantized_advancement.get();
-      }
       break;
     }
-
-    std::swap(current_buffer_, reached);
+    std::swap(reached, next_pos_candidate_);
+    distance_done = next_distance;
   }
 
   if (distance_done == 0) {
     return std::nullopt;
   } else {
-    std::swap(current_buffer_, reached);
     return TraverseResult{.target_was_reached = false,
                           .cost2Go = Positive{distance_done}};
   }
