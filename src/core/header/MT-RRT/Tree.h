@@ -60,9 +60,12 @@ concept HasBasicMethods = requires(const T obj_const, T obj,
 
   { obj_const.root() } -> std::same_as<const Node *>;
 
-  { obj.make(state) } -> std::same_as<Node *>;
+  // A node created whose address will be valid from now on,
+  // but yet added to the nodes that are iterated from the iterator
+  // returned by this->iter()
+  { obj.makeSteered(state) } -> std::same_as<Node *>;
 
-  { obj.internalizeLast() } -> std::same_as<void>;
+  { obj.addSteered() } -> std::same_as<void>;
 };
 } // namespace tree
 } // namespace mt_rrt

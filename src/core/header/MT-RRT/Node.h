@@ -25,7 +25,7 @@ public:
 
   const auto &data() const { return data_; }
 
-  void setParent(const Node &parent, const Positive &cost2Go) noexcept;
+  void setParent(const Node *parent, const Positive &cost2Go) noexcept;
 
   /**
    * @return Computes the cost to get from the root to this node, see 1.2.

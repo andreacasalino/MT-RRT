@@ -8,8 +8,5 @@
 #include <MT-RRT/TreeBase.h>
 
 namespace mt_rrt {
-TreeBase::TreeBase(std::span<const float> root) {
-  nodes_.make(root);
-  nodes_.internalizeLast();
-}
+TreeBase::TreeBase(std::span<const float> root) { nodes_.make(root); }
 } // namespace mt_rrt

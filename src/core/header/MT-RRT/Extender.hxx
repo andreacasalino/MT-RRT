@@ -17,7 +17,7 @@ const Node *find_nearest_neighbour(std::span<const float> state, const T &tree,
 
   else if constexpr (tree::HasIter<T>) {
     NearestNeighbour query{state};
-    for_each_nodes(tree.iter(), [&](const Node &candidate) {
+    for_each_nodes(tree.iter(), [&](const Node *candidate) {
       query.update(candidate, connector);
     });
     return query.closest;
@@ -110,12 +110,12 @@ void Extender<C, S, Sol>::extend_(std::span<const float> target, T &tree,
   }
 
   auto steer_ = [&](std::span<const float> state) {
-    Node *steered_node = tree.make(state);
-    steered_node->setParent(*nearest, steer_result->cost2Go);
+    Node *steered_node = tree.makeSteered(state);
+    steered_node->setParent(nearest, steer_result->cost2Go);
     if constexpr (!std::is_same_v<OnSteered, std::monostate>) {
       on_steered(steered_node);
     }
-    tree.internalizeLast();
+    tree.addSteered();
   };
 
   if (steer_result->target_was_reached) {

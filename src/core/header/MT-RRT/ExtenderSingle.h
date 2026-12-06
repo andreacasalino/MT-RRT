@@ -55,7 +55,7 @@ void ExtenderSingle<C, S, T>::extend() {
                            *this->problem().connector);
       } else {
         for (const auto &rew : rewiring_.getRewires()) {
-          rew.involved_node->setParent(*steered, rew.updatedCost2Go);
+          rew.involved_node->setParent(steered, rew.updatedCost2Go);
         }
       }
     }

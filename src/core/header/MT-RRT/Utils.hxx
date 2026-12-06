@@ -21,8 +21,8 @@ void Rewiring::update(Node &pivot, const T &tree, C &connector) {
   if constexpr (tree::HasCustomNearSet<T, C>) {
     tree.nearSet(handler, connector);
   } else {
-    for_each_nodes(tree.iter(), [&](const Node &next) {
-      handler.tryAdd(const_cast<Node &>(next), connector);
+    for_each_nodes(tree.iter(), [&](const Node *next) {
+      handler.tryAdd(const_cast<Node *>(next), connector);
     });
   }
 
@@ -39,7 +39,7 @@ void Rewiring::computeRewires(NearSetHandler &handler, C &connector) {
   }
 
   // rewire just_steered to the best father
-  handler.pivot.setParent(*it_best->element, it_best->cost2go);
+  handler.pivot.setParent(it_best->element, it_best->cost2go);
   float cost2RootPivot = it_best->costTot();
   // remove current parent from rewire candidates
   handler.near_set.erase(it_best);
