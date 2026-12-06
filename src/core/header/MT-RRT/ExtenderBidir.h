@@ -81,15 +81,15 @@ void ExtenderBidirectional<C, S, T>::extend() {
           // new solution: master reaches directly the slave root
           this->pushSolution_(*pivot, *slave_->root(), cost2Go);
         },
-        [&](Node &steered) { master_added = &steered; });
+        [&](Node *steered) { master_added = steered; });
   } else {
     this->extend_to_sampled(this->sampleState(), *master_, std::monostate{},
-                            [&](Node &steered) { master_added = &steered; });
+                            [&](Node *steered) { master_added = steered; });
   }
 
   ////////// slave -> master //////////
   if (master_added) {
-    this->template extend_to_target(
+    this->extend_to_target(
         master_added->data().state, *slave_, std::monostate{},
         [&](const Node *pivot, Positive cost2Go) {
           // new solution

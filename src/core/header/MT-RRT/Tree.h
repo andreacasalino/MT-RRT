@@ -60,7 +60,7 @@ concept HasBasicMethods = requires(const T obj_const, T obj,
 
   { obj_const.root() } -> std::same_as<const Node *>;
 
-  { obj.make(state) } -> std::same_as<Node &>;
+  { obj.make(state) } -> std::same_as<Node *>;
 
   { obj.internalizeLast() } -> std::same_as<void>;
 };

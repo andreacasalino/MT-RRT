@@ -9,9 +9,9 @@ struct NodesFixture : Nodes {
   using Nodes::Nodes;
 
   Node &push(std::span<const float> vals) {
-    auto &res = make(vals);
+    make(vals);
     internalizeLast();
-    return res;
+    return const_cast<Node &>(this->getNodes().back());
   }
 };
 

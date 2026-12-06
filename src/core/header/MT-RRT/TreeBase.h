@@ -33,7 +33,7 @@ public:
 
   const Node *root() const { return &nodes_.getNodes().front(); }
 
-  Node &make(std::span<const float> state) { return nodes_.make(state); }
+  Node *make(std::span<const float> state) { return nodes_.make(state); }
 
   void internalizeLast() { nodes_.internalizeLast(); }
 

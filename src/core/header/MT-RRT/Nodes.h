@@ -18,13 +18,13 @@ class Nodes {
 public:
   Nodes();
 
-  Node &make(std::span<const float> state) {
+  Node *make(std::span<const float> state) {
     auto state_internalized = arena_->push(state);
-    return last_created_.emplace(state_internalized);
+    return &last_created_.emplace(state_internalized);
   }
 
   void internalizeLast() {
-    nodes_.emplace_back(*last_created_);
+    nodes_.push_back(*last_created_);
     last_created_.reset();
   }
 
