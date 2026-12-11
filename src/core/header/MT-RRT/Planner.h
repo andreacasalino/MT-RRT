@@ -13,12 +13,18 @@
 
 #include <chrono>
 #include <optional>
+#include <type_traits>
 
 namespace mt_rrt {
+struct DiagnosticsInfo {
+  std::vector<Solution> all_solutions;
+  std::vector<Nodes> nodes;
+};
+
 /**
  * @brief Groups all the information characterizing a found solution
  */
-struct PlannerSolution {
+template <bool Diagnostics> struct PlannerSolution {
   /**
    * @brief computation time spent for obtaining the solution, or trying to get
    * one.
@@ -37,11 +43,23 @@ struct PlannerSolution {
    */
   std::optional<Solution> solution;
 
-  struct ExtraInfo {
-    std::vector<Solution> all_solutions;
-    std::vector<Nodes> nodes;
-  };
-  std::optional<ExtraInfo> extra_info;
+  std::conditional<Diagnostics, DiagnosticsInfo, std::monostate> diagnostics;
+};
+
+template <bool Diagnostics> struct ScopedTimer {
+  ScopedTimer(PlannerSolution<Diagnostics> &src)
+      : src_{src}, begin_{std::chrono::high_resolution_clock::now()} {}
+
+  ~ScopedTimer() {
+    auto end = std::chrono::high_resolution_clock::now();
+    src_.time =
+        std::chrono::duration_cast<std::chrono::nanoseconds>(end - begin_);
+  }
+
+private:
+  PlannerSolution<Diagnostics> &src_;
+  std::chrono::high_resolution_clock::time_point begin_;
+  // TODO maybe use a steady clock
 };
 
 /**
@@ -56,27 +74,19 @@ struct PlannerSolution {
  * debug purpose and you should be aware that this of course affects
  * performances.
  */
-template <typename P>
-concept Planner = requires(P obj, PlannerSolution &recipient,
+template <typename P, bool Diagnostics>
+concept Planner = requires(P obj, PlannerSolution<Diagnostics> &recipient,
+                           ProblemParameters parameters,
                            std::span<const float> start,
                            std::span<const float> end) {
-  {
-    obj.solve(recipient, start, end)
-    } -> std::same_as<
-        std::pair<std::size_t /* iterations spent */, std::optional<Solution>>>;
+  { obj.solve(recipient, parameters, start, end) } -> std::same_as<void>;
 };
 
-template <Planner P>
-void solve(P &planner, PlannerSolution &recipient, std::span<const float> start,
+template <typename P, bool Diagnostics>
+void solve(P &planner, PlannerSolution<Diagnostics> &recipient,
+           ProblemParameters parameters, std::span<const float> start,
            std::span<const float> end) {
-  recipient.extra_info.reset();
-
-  std::chrono::steady_clock clck;
-  auto tic = clck.now();
-  auto &&[iterations, solution] = planner.solve(recipient, start, end);
-  recipient.iterations = iterations;
-  recipient.solution = std::move(solution);
-  recipient.time =
-      std::chrono::duration_cast<std::chrono::nanoseconds>(clck.now() - tic);
+  ScopedTimer<Diagnostics> timer{recipient};
+  planner.solve(recipient, parameters, start, end);
 }
 } // namespace mt_rrt

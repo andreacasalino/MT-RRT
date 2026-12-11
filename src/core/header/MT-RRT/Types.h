@@ -64,8 +64,6 @@ struct ProblemParameters {
    * additional solutions.
    */
   bool best_effort{true};
-
-  bool provide_extra_info{false};
 };
 
 class DeterminismRegulator {

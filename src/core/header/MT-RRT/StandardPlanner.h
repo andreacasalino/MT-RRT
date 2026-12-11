@@ -27,43 +27,43 @@ template <Connector C, Sampler S> class StandardPlanner {
 public:
   StandardPlanner(Problem<C, S> problem) : problem_{std::move(problem)} {}
 
-  std::pair<std::size_t, std::optional<Solution>>
-  solve(PlannerSolution &recipient, std::span<const float> start,
-        std::span<const float> end) {
+  template <bool Diagnostics>
+  void solve(PlannerSolution<Diagnostics> &recipient,
+             ProblemParameters parameters, std::span<const float> start,
+             std::span<const float> end) {
+    std::pair<std::size_t, std::optional<Solution>> res;
     switch (problem_.parameters.strategy) {
     case ExpansionStrategy::Single:
     case ExpansionStrategy::Star:
-      return solve_(ExtenderSingle extender{problem_, end, TreeBase{start}});
+      solve_(recipient, parameters,
+             ExtenderSingle{problem_, parameters, end, TreeBase{start}});
+      break;
     case ExpansionStrategy::Bidir:
-      return solve_(ExtenderBidirectional extender{problem_, TreeBase{start},
-                                                   TreeBase{end}});
+      solve_(recipient, parameters,
+             ExtenderBidirectional{problem_, parameters, TreeBase{start},
+                                   TreeBase{end}});
+      break;
     }
   }
 
 protected:
-  template <typename E>
-  std::pair<std::size_t, std::optional<Solution>> solve_(E extender) {
-    std::pair<std::size_t, std::optional<Solution>> res;
+  template <bool Diagnostics, typename E>
+  void solve_(PlannerSolution<Diagnostics> &recipient,
+              ProblemParameters parameters, E extender) {
+    recipient.iterations = extend_many(extender);
+    recipient.solution = extender.materializeBestSolution();
 
-    res.first = extend_many(extender);
-    res.second = extender.materializeBestSolution();
-
-    if (problem_.second.provide_extra_info) {
-      auto &ref = recipient.extra_info.emplace();
-
+    if (Diagnostics) {
       if constexpr (std::is_same_v<E, ExtenderSingle>) {
-        ref.nodes.emplace_back(extender.tree_.extractNodes());
+        recipient.diagnostics.nodes.emplace_back(extender.tree.extractNodes());
       } else {
-        ref.nodes.emplace_back(extender.trees_.first.extractNodes());
-        ref.nodes.emplace_back(extender.trees_.second.extractNodes());
+        recipient.diagnostics.nodes.emplace_back(
+            extender.trees.first.extractNodes());
+        recipient.diagnostics.nodes.emplace_back(
+            extender.trees.second.extractNodes());
       }
-
-      for (const auto &sol : extender.getSolutions()) {
-        ref.all_solutions.emplace_back(sol.materialize());
-      }
+      recipient.diagnostics.all_solutions = extender.materializeAllSolutions();
     }
-
-    return res;
   }
 
   Problem<C, S> problem_;
