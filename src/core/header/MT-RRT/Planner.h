@@ -19,8 +19,6 @@ namespace mt_rrt {
 struct DiagnosticsInfo {
   std::vector<Solution> all_solutions;
   std::vector<Nodes> nodes;
-
-  void absorb(DiagnosticsInfo &o);
 };
 
 /**

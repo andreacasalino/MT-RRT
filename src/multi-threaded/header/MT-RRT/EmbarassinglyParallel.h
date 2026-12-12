@@ -9,6 +9,8 @@
 
 #include <MT-RRT/MultiThreadedPlanner.h>
 
+#include <mutex>
+
 namespace mt_rrt {
 /**
  * @brief Into N different threads, N different solution are found running the
@@ -24,15 +26,21 @@ public:
   void solve(PlannerSolution<Diagnostics> &recipient,
              ProblemParameters parameters, std::span<const float> start,
              std::span<const float> end) {
-    // not in a cache line by its own as it is shared only at the end of the
-    // extend_many,is fine ...
-    std::vector<PlannerSolution<Diagnostics>> results;
-    diag.resize(this->getThreads().get());
+    recipient.iterations = 0;
+    std::mutex recipient_mtx;
 
     auto solve_ = [&](std::size_t th_idx, auto extender) {
-      auto &recipient = results[th_idx];
-      recipient.iterations = extend_many(extender);
-      recipient.solution = extender.materializeBestSolution();
+      std::size_t iterations = extend_many(extender);
+
+      std::scoped_lock guard{recipient_mtx};
+      recipient.iterations += iterations;
+      if (auto best_sol = extender.materializeBestSolution();
+          best_sol.has_value()) {
+        if (!recipient.solution.has_value() ||
+            best_sol->cost() < recipient.solution->cost()) {
+          recipient.solution = std::move(best_sol);
+        }
+      }
       if constexpr (Diagnostics) {
         extender.dumpDiagnostics(recipient.diagnostics);
       }
@@ -53,13 +61,6 @@ public:
             break;
           }
         });
-
-    result.iterations = 0;
-    for (auto &result : results) {
-      recipient.iterations += result.iterations;
-      recipient.solution = ; // TODO find best solution
-      recipient.diagnostics.absorb(result.diagnostics);
-    }
   }
 };
 } // namespace mt_rrt
