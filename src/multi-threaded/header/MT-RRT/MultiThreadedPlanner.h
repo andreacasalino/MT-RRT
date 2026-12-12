@@ -7,64 +7,55 @@
 
 #pragma once
 
-#include <MT-RRT/Planner.h>
+#include <MT-RRT/Connector.h>
+#include <MT-RRT/Limited.h>
+#include <MT-RRT/Sampler.h>
+#include <MT-RRT/Types.h>
 
-#include <mutex>
 #include <optional>
+#include <vector>
 
 namespace mt_rrt {
-class ProblemDescriptionCloner {
+template <Connector C, Sampler S>
+class MultiThreadedPlanner : public ThreadsManager {
 public:
-  virtual ~ProblemDescriptionCloner() = default;
+  /**
+   * @brief number of threads assumed to be the maximum possible ones allowed by
+   * the hosting machine
+   */
+  MultiThreadedPlanner(Problem<C, S> problem)
+      : MultiThreadedPlanner{std::move(problem), max_threads_available()} {}
 
-protected:
-  ProblemDescriptionCloner(const ProblemDescriptionPtr &problem);
-
-  ProblemDescriptionPtr at(const std::size_t thread_id);
-
-  const std::vector<ProblemDescriptionPtr> &getAllDescriptions() const {
-    return problem_description_copies;
+  MultiThreadedPlanner(Problem<C, S> problem, Threads threads)
+      : threads_{threads} {
+    auto &front = slots_.emplace_back();
+    front.problem = std::move(Problem);
   }
 
-  void resizeDescriptions(const std::size_t size);
+  void setThreads(const Threads &threads_to_use) {
+    slots_.resize(threads_to_use);
+  }
+
+  auto getThreads() const { return threads_; };
+
+protected:
+  Problem<C, S> &getSlot(std::size_t index) {
+    auto &res = slots_[index];
+    if (!res.has_value()) {
+      auto &slot = slots_[index]->problem.emplace();
+      slot.connector = slots_.begin()->connector->copy();
+      slot.sampler = slots_.begin()->sampler->copy();
+      slot.gamma = slots_.begin()->gamma;
+    }
+    return slots_[index]->problem;
+  }
 
 private:
-  std::mutex problem_description_copies_mtx;
-  std::vector<ProblemDescriptionPtr> problem_description_copies;
-};
+  Threads threads_;
 
-/**
- * @brief Number of threads used by a MultiThreadedPlanner
- */
-class Threads : public LowerLimited<std::size_t> {
-public:
-  Threads();
-
-  Threads(const std::size_t threads);
-};
-
-class MultiThreadedPlanner : public Planner, public ProblemDescriptionCloner {
-public:
-  /**
-   * @brief default number of threads is assumed equal to 4.
-   * This can be changed after construction by using
-   * MultiThreadedPlanner::setThreads or MultiThreadedPlanner::setMaxThreads
-   */
-  template <typename... Args>
-  MultiThreadedPlanner(Args &&...args)
-      : Planner(std::forward<Args>(args)...),
-        ProblemDescriptionCloner(problemPtr()) {}
-
-  void setThreads(const Threads &threads_to_use);
-
-  /**
-   * @brief the maximum possible threads available on this machine is used
-   */
-  void setMaxThreads();
-
-  std::size_t getThreads() const { return threads.get(); };
-
-private:
-  Threads threads;
+  struct alignas(CACHE_LINE_SIZE) ProblemSlot {
+    Problem<C, S> problem;
+  };
+  std::vector<std::optional<ProblemSlot>> slots_;
 };
 } // namespace mt_rrt
