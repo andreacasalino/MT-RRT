@@ -19,6 +19,9 @@ namespace mt_rrt {
  */
 template <Connector C, Sampler S>
 class EmbarassinglyParallelPlanner : public MultiThreadedPlanner<C, S> {
+  using ExtenderSingle = ExtenderSingle<C, S, TreeBase>;
+  using ExtenderBidirectional = ExtenderBidirectional<C, S, TreeBase>;
+
 public:
   using MultiThreadedPlanner<C, S>::MultiThreadedPlanner;
 
