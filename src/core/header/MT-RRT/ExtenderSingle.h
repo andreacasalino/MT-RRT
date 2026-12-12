@@ -38,7 +38,7 @@ public:
 
   template <bool Diagnostics>
   void dump(PlannerSolution<Diagnostics> &recipient) {
-    this->Extender::dump(recipient);
+    this->Extender<C, S, ExtenderSingleSolution>::dump(recipient);
     if constexpr (Diagnostics) {
       recipient.nodes.emplace_back(tree.extractNodes());
       for (auto &&sol : this->materializeAllSolutions()) {

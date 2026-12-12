@@ -39,7 +39,7 @@ public:
 
   template <bool Diagnostics>
   void dump(PlannerSolution<Diagnostics> &recipient) {
-    this->Extender::dump(recipient);
+    this->Extender<C, S, ExtenderBidirectionalSolution>::dump(recipient);
     if constexpr (Diagnostics) {
       recipient.nodes.emplace_back(trees.first.extractNodes());
       recipient.nodes.emplace_back(trees.second.extractNodes());

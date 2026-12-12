@@ -14,6 +14,7 @@
 #include <chrono>
 #include <optional>
 #include <type_traits>
+#include <variant>
 
 namespace mt_rrt {
 struct DiagnosticsInfo {
