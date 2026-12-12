@@ -13,6 +13,7 @@
 #include <MT-RRT/Types.h>
 
 #include <optional>
+#include <thread>
 #include <vector>
 
 namespace mt_rrt {
@@ -39,6 +40,24 @@ public:
   auto getThreads() const { return threads_; };
 
 protected:
+  template <typename P> void spawnWorkers(P work) {
+    std::vector<std::jthread> extra_workers;
+    for (std::uint16_t t = 1; t < threads_.get(); ++t) {
+      extra_workers.emplace_back(
+          [&](std::stop_token token) { work(t, token, getSlot(t)); });
+    }
+    std::stop_token fake;
+    work(0, fake, getSlot(0));
+  }
+
+private:
+  Threads threads_;
+
+  struct alignas(CACHE_LINE_SIZE) ProblemSlot {
+    Problem<C, S> problem;
+  };
+  std::vector<std::optional<ProblemSlot>> slots_;
+
   Problem<C, S> &getSlot(std::size_t index) {
     auto &res = slots_[index];
     if (!res.has_value()) {
@@ -49,13 +68,5 @@ protected:
     }
     return slots_[index]->problem;
   }
-
-private:
-  Threads threads_;
-
-  struct alignas(CACHE_LINE_SIZE) ProblemSlot {
-    Problem<C, S> problem;
-  };
-  std::vector<std::optional<ProblemSlot>> slots_;
 };
 } // namespace mt_rrt
