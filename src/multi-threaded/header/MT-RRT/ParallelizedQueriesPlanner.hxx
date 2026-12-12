@@ -10,43 +10,40 @@
 #include <MT-RRT/ParallelizedQueriesPlanner.h>
 
 namespace mt_rrt {
-template <typename Q> void ParallelizedQueriesTree::performQuery() {
-  work_done_accumulator.store(0, std::memory_order_acquire);
-
-  for (std::size_t idx = 1; idx < queries.size(); ++idx) {
-    handlers[idx - 1].push(queries[idx]);
-  }
-
-  // TODO main query
-
-  // TODO wait all done
-}
-
 template <Connector C>
 NearestNeighbour
 ParallelizedQueriesTree::nearestNeighbour(std::span<const float> state,
                                           C &conn) {
-  nn_.clear();
-  nn_.resize(NearestNeighbour{state}, nn_hndlr_.size());
-  detail::run_parallel_query(results_ready_, nn_, nn_hndlr_);
+  {
+    WorkersCompletionBarrier<NearestNeighbour> barrier;
+    nn_.main_result.emplace(state);
+    for (auto &nn : nn_.workers) {
+      nn.push(NearestNeighbour{state}, this->iter());
+    }
+
+    // TODO main result
+  }
 
   // TODO aggregate
 
-  return nn_.front();
+  return *nn_.main_result;
 }
 
 template <Connector C>
 void ParallelizedQueriesTree::nearSet(NearSetHandler &recipient, C &conn) {
-  ns_.clear();
+  {
+    WorkersCompletionBarrier<NearSetHandler> barrier;
+    ns_.main_result.emplace(recipient);
+    ns_buffers_.clear();
+    for (auto &ns : ns_.workers) {
+      NearSetHandler hndlr{recipient};
+      hndlr.near_set =
+          ns_buffers_.emplace_back(); // TODO avoid false sharing !!
+      ns.push(hndlr, this->iter());
+    }
 
-  ns_.push_back(recipient);
-
-  ns_buffers_.clear();
-  for (std::size_t i = 0; i < ns_hndlr_.size() : ++i) {
-    auto &ns_buffer = ns_buffers_.emplace_back();
-    ns_.emplace_back(recipient).near_set = ns_buffer;
+    // TODO main result
   }
-  detail::run_parallel_query(results_ready_, ns_, ns_hndlr_);
 
   // TODO aggregate
 }

@@ -12,50 +12,109 @@
 #include <MT-RRT/Utils.h>
 
 #include <atomic>
+#include <memory>
+#include <optional>
 #include <stop_token>
+#include <thread>
 
 namespace mt_rrt {
-template <typename Q> class ParallelizedQueryHandler {
+namespace detail {
+template <typename P>
+void parallel_job(P pred, TreeBaseIterator it, std::size_t th_id,
+                  std::size_t group_size);
+
+void parallel_nearest_neighbour(NearestNeighbour &result, TreeBaseIterator it,
+                                std::size_t th_id, std::size_t group_size);
+
+void parallel_near_set(NearSetHandler &result, TreeBaseIterator it,
+                       std::size_t th_id, std::size_t group_size);
+} // namespace detail
+
+template <Connector C> class QueryWorkers {
 public:
-  ParallelizedQueryHandler(std::atomic<std::size_t> &work_done_accumulator);
+  QueryWorkers(std::vector<std::unique_ptr<C>> &connectors,
+               std::vector<std::vector<NearSetElement>> &buffers);
 
-  void push(Q *query);
+  template <typename... Qs> std::jthread spawnWorkers() {
+    for (std::size_t w = 0; w < connectors_.size(); ++w) {
+      workers_.emplace_back([w = w](std::stop_token token) {
+        while (!token.stop_requested()) {
+          (this->template try_process<Q>(w + 1), ...);
+        }
+      });
+    }
+  }
 
-  template <Connector C> void update(C &connector);
+  template <typename Q> void push(Q q, TreeBaseIterator it);
+
+  template <typename Q, typename A>
+  void waitAndAggregate(Q &main_result, A aggregator);
+
+  std::size_t poolSize() const { return workers_.size(); }
 
 private:
-  std::atomic<std::size_t> &work_done_accumulator_;
-  std::atomic<Q *> query_;
+  template <typename Q> struct alignas(CACHE_LINE_SIZE) Slot {
+    Q *try_pop() { return ptr.exchange(nullptr, std::memory_order_acquire); }
+
+    TreeBaseIterator iter;
+    std::optional<Q> slot;
+    std::atomic<Q *> ptr{nullptr};
+  };
+
+  template <typename Q> void try_process(std::size_t th_id) {
+    if constexpr (std::is_same_v<Q, NearestNeighbour>) {
+      auto *ptr = nn_[th_id - 1].try_pop();
+      if (ptr) {
+        detail::parallel_nearest_neighbour(*ptr, nn_[th_id - 1].iter, th_id,
+                                           workers_.size() + 1);
+        done_.fetch_add(1, std::memory_order_release);
+      }
+    } else {
+      auto *ptr = ns_[th_id - 1].try_pop();
+      if (ptr) {
+        detail::parallel_near_set(*ptr, ns_[th_id - 1].iter, th_id,
+                                  workers_.size() + 1);
+        done_.fetch_add(1, std::memory_order_release);
+      }
+    }
+  }
+
+  std::atomic<std::uint16_t> done_{0};
+
+  std::vector<std::unique_ptr<C>>
+      &connectors_; // align connector slot as cache line ?
+
+  std::size_t workers_index_{0};
+  std::vector<std::jthread> workers_;
+
+  std::vector<Slot<NearestNeighbour>> nn_;
+
+  std::vector<std::vector<NearSetElement>> &ns_buffers_;
+  std::vector<Slot<NearSetHandler>> ns_;
 };
 
-class ParallelizedQueriesTree : public TreeBase {
+template <Connector C> class ParallelizedQueriesTree : public TreeBase {
 public:
-  ParallelizedQueriesTree(std::span<const float> root, Threads threads);
+  ParallelizedQueriesTree(std::span<const float> root,
+                          QueryWorkers<C> &workers);
 
-  template <Connector C>
-  NearestNeighbour nearestNeighbour(std::span<const float> state, C &conn);
+  NearestNeighbour nearestNeighbour(std::span<const float> state,
+                                    C &main_connector) {
+    workers_.push(NearestNeighbour{state});
+    NearestNeighbour res{state};
+    detail::parallel_nearest_neighbour(res, iter(), 0, workers_.poolSize());
+    workers_.waitAndAggregate(res, ...);
+    return res;
+  }
 
-  template <Connector C> void nearSet(NearSetHandler &recipient, C &conn);
-
-  template <typename Q> auto &getHandlers() {
-    return std::get<Q>(buffers_).handlers;
+  void nearSet(NearSetHandler &recipient, C &main_connector) {
+    workers_.push(recipient);
+    detail::parallel_near_set(recipient, iter(), 0, workers_.poolSize());
+    workers_.waitAndAggregate(recipient, ...);
   }
 
 private:
-  template <typename Q> void performQuery();
-
-  std::atomic<std::size_t> results_ready_{0};
-
-  template <typename Q> struct QueryBuffers {
-    std::vector<NearestNeighbour> results;
-    std::vector<ParallelizedQueryHandler<NearestNeighbour>> handlers;
-  };
-
-  template <typename... Qs>
-  using AllQueryBuffers = std::tuple<QueryBuffers<Qs>...>;
-
-  std::vector<std::vector<NearSetElement>> ns_buffers_;
-  AllQueryBuffers<NearestNeighbour, NearSetHandler> buffers_;
+  QueryWorkers<C> &workers_;
 };
 
 /**
@@ -70,7 +129,29 @@ public:
   template <bool Diagnostics>
   void solve(PlannerSolution<Diagnostics> &recipient,
              ProblemParameters parameters, std::span<const float> start,
-             std::span<const float> end);
+             std::span<const float> end) {
+
+    // TODO code cloned from standard planner
+    auto solve_ = [&](auto extender) {
+      recipient.iterations = extend_many(extender);
+      recipient.solution = extender.materializeBestSolution();
+      if constexpr (Diagnostics) {
+        extender.dumpDiagnostics(recipient.diagnostics);
+      }
+    };
+
+    switch (parameters.strategy) {
+    case ExpansionStrategy::Single:
+    case ExpansionStrategy::Star:
+      ParallelizedQueriesTree t{start, getThreads()};
+      solve_(ExtenderSingle{problem_, parameters, end, t});
+      break;
+    case ExpansionStrategy::Bidir:
+      solve_(ExtenderBidirectional{problem_, parameters, TreeBase{start},
+                                   TreeBase{end}});
+      break;
+    }
+  }
 
 private:
   template <typename... Qs>
@@ -79,5 +160,7 @@ private:
       (queries.update(connector), ...);
     }
   }
+
+  std::vector<std::vector<NearSetElement>> ns_buffers_;
 };
 } // namespace mt_rrt

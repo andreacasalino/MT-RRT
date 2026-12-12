@@ -8,8 +8,8 @@
 #include <MT-RRT/ParallelizedQueriesPlanner.hxx>
 
 namespace mt_rrt {
-void ParallelizedQueriesTree::waitAllDone() {
-  std::size_t w = std::get<0>(buffers_).queries.size();
+void ParallelizedQueriesTree::waitWorkersCompletion() {
+  std::size_t w = nn_.workers.size();
   while (results_ready_.load(std::memory_order_acquire) < w) {
   }
 }
