@@ -10,11 +10,7 @@
 #include <MT-RRT/ParallelizedQueriesPlanner.h>
 
 namespace mt_rrt {
-namespace detail {
-template <typename Q>
-void run_parallel_query(std::atomic<std::size_t> &work_done_accumulator,
-                        std::vector<Q> &queries,
-                        std::vector<ParallelizedQueryHandler<Q>> &handlers) {
+template <typename Q> void ParallelizedQueriesTree::performQuery() {
   work_done_accumulator.store(0, std::memory_order_acquire);
 
   for (std::size_t idx = 1; idx < queries.size(); ++idx) {
@@ -23,11 +19,8 @@ void run_parallel_query(std::atomic<std::size_t> &work_done_accumulator,
 
   // TODO main query
 
-  std::size_t w = handlers.size();
-  while (work_done_accumulator.load(std::memory_order_acquire) < w) {
-  }
+  // TODO wait all done
 }
-} // namespace detail
 
 template <Connector C>
 NearestNeighbour

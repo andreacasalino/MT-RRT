@@ -37,23 +37,25 @@ public:
 
   template <Connector C> void nearSet(NearSetHandler &recipient, C &conn);
 
-  auto &getNN() { return nn_hndlr_; }
-
-  auto &getNS() { return ns_hndlr_; }
-
-  ParallelizedQueryHandler<NearSetHandler> &getNS(std::size_t th_id);
+  template <typename Q> auto &getHandlers() {
+    return std::get<Q>(buffers_).handlers;
+  }
 
 private:
-  void waitAllDone();
+  template <typename Q> void performQuery();
 
   std::atomic<std::size_t> results_ready_{0};
 
-  std::vector<NearestNeighbour> nn_;
-  std::vector<ParallelizedQueryHandler<NearestNeighbour>> nn_hndlr_;
+  template <typename Q> struct QueryBuffers {
+    std::vector<NearestNeighbour> results;
+    std::vector<ParallelizedQueryHandler<NearestNeighbour>> handlers;
+  };
+
+  template <typename... Qs>
+  using AllQueryBuffers = std::tuple<QueryBuffers<Qs>...>;
 
   std::vector<std::vector<NearSetElement>> ns_buffers_;
-  std::vector<NearSetHandler> ns_;
-  std::vector<ParallelizedQueryHandler<NearSetHandler>> ns_hndlr_;
+  AllQueryBuffers<NearestNeighbour, NearSetHandler> buffers_;
 };
 
 /**
