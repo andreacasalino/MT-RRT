@@ -100,10 +100,7 @@ public:
     // TODO code cloned from standard planner
     auto solve_ = [&](auto extender) {
       recipient.iterations = extend_many(extender);
-      recipient.solution = extender.materializeBestSolution();
-      if constexpr (Diagnostics) {
-        extender.dumpDiagnostics(recipient.diagnostics);
-      }
+      extender.dump(recipient);
     };
 
     switch (parameters.strategy) {

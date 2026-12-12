@@ -37,16 +37,7 @@ public:
 
       std::scoped_lock guard{recipient_mtx};
       recipient.iterations += iterations;
-      if (auto best_sol = extender.materializeBestSolution();
-          best_sol.has_value()) {
-        if (!recipient.solution.has_value() ||
-            best_sol->cost() < recipient.solution->cost()) {
-          recipient.solution = std::move(best_sol);
-        }
-      }
-      if constexpr (Diagnostics) {
-        extender.dumpDiagnostics(recipient.diagnostics);
-      }
+      extender.dump(recipient);
     };
 
     this->spawnWorkers(

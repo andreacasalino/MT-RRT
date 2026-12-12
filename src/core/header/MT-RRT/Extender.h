@@ -8,6 +8,7 @@
 #pragma once
 
 #include <MT-RRT/Connector.h>
+#include <MT-RRT/Planner.h>
 #include <MT-RRT/Problem.h>
 #include <MT-RRT/Sampler.h>
 #include <MT-RRT/Solution.h>
@@ -49,6 +50,16 @@ public:
   const auto &parameters() const { return parameters_; }
 
   const auto &getDeterminismRegulator() const { return determinismRegulator_; }
+
+  template <bool Diagnostics>
+  void dump(PlannerSolution<Diagnostics> &recipient) {
+    if (auto best_sol = this->materializeBestSolution(); best_sol.has_value()) {
+      if (!recipient.solution.has_value() ||
+          best_sol->cost() < recipient.solution->cost()) {
+        recipient.solution = std::move(best_sol);
+      }
+    }
+  }
 
 protected:
   Extender(Problem<C, S> &problem, ProblemParameters parameters)
