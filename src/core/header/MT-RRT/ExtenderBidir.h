@@ -8,7 +8,7 @@
 #pragma once
 
 #include <MT-RRT/Extender.h>
-#include <MT-RRT/Sampler.h>
+#include <MT-RRT/Planner.h>
 #include <MT-RRT/Solution.h>
 
 namespace mt_rrt {
@@ -41,7 +41,7 @@ public:
   void dumpDiagnostics(DiagnosticsInfo &recipient) {
     recipient.nodes.emplace_back(trees.first.extractNodes());
     recipient.nodes.emplace_back(trees.second.extractNodes());
-    for (auto &&sol : materializeAllSolutions()) {
+    for (auto &&sol : this->materializeAllSolutions()) {
       recipient.all_solutions.emplace_back(std::move(sol));
     }
   }

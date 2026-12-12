@@ -39,7 +39,7 @@ public:
 
   void dumpDiagnostics(DiagnosticsInfo &recipient) {
     recipient.nodes.emplace_back(tree.extractNodes());
-    for (auto &&sol : materializeAllSolutions()) {
+    for (auto &&sol : this->materializeAllSolutions()) {
       recipient.all_solutions.emplace_back(std::move(sol));
     }
   }
