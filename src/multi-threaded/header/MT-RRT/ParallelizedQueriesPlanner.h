@@ -21,18 +21,36 @@ namespace mt_rrt {
 namespace detail {
 template <typename P>
 void parallel_job(P pred, TreeBaseIterator it, std::size_t th_id,
-                  std::size_t group_size);
+                  std::size_t group_size) {
+  std::size_t index{0};
+  for_each_nodes(std::move(it), [&](const Node *next) {
+    if (index % group_size == th_id) {
+      pred(next);
+    }
+    index += 1;
+  });
+}
 
+template <Connector C>
 void parallel_nearest_neighbour(NearestNeighbour &result, TreeBaseIterator it,
-                                std::size_t th_id, std::size_t group_size);
+                                std::size_t th_id, std::size_t group_size,
+                                C &connector) {
+  parallel_job([&](const Node *node) { result.update(node, connector); },
+               std::move(it), th_id, group_size);
+}
 
+template <Connector C>
 void parallel_near_set(NearSetHandler &result, TreeBaseIterator it,
-                       std::size_t th_id, std::size_t group_size);
+                       std::size_t th_id, std::size_t group_size,
+                       C &connector) {
+  parallel_job([&](const Node *node) { result.tryAdd(node, connector); },
+               std::move(it), th_id, group_size);
+}
 } // namespace detail
 
 template <Connector C> class QueryWorkers {
 public:
-  QueryWorkers(std::vector<std::unique_ptr<C>> &connectors,
+  QueryWorkers(std::vector<C *> &connectors,
                std::vector<std::vector<NearSetElement>> &buffers);
 
   template <typename... Qs> std::jthread spawnWorkers() {
