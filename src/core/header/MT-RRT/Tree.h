@@ -9,6 +9,7 @@
 
 #include <MT-RRT/Connector.h>
 #include <MT-RRT/Node.h>
+#include <MT-RRT/Nodes.h>
 #include <MT-RRT/NodesIterator.h>
 #include <MT-RRT/Solution.h>
 #include <MT-RRT/Types.h>
@@ -66,6 +67,8 @@ concept HasBasicMethods = requires(const T obj_const, T obj,
   { obj.makeSteered(state) } -> std::same_as<Node *>;
 
   { obj.addSteered() } -> std::same_as<void>;
+
+  { obj.extractNodes() } -> std::same_as<Nodes>;
 };
 } // namespace tree
 } // namespace mt_rrt

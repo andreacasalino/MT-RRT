@@ -8,6 +8,7 @@
 #pragma once
 
 #include <MT-RRT/Extender.h>
+#include <MT-RRT/Planner.h>
 #include <MT-RRT/Solution.h>
 
 namespace mt_rrt {
@@ -35,6 +36,13 @@ public:
   void extend();
 
   auto target() const { return target_; }
+
+  void dumpDiagnostics(DiagnosticsInfo &recipient) {
+    recipient.nodes.emplace_back(tree.extractNodes());
+    for (auto &&sol : materializeAllSolutions()) {
+      recipient.all_solutions.emplace_back(std::move(sol));
+    }
+  }
 
 private:
   std::span<const float> target_;

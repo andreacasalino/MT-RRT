@@ -38,6 +38,14 @@ public:
 
   void extend();
 
+  void dumpDiagnostics(DiagnosticsInfo &recipient) {
+    recipient.nodes.emplace_back(trees.first.extractNodes());
+    recipient.nodes.emplace_back(trees.second.extractNodes());
+    for (auto &&sol : materializeAllSolutions()) {
+      recipient.all_solutions.emplace_back(std::move(sol));
+    }
+  }
+
 private:
   struct RAIISwapper {
     ExtenderBidirectional *source;

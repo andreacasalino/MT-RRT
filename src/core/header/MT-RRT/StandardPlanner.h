@@ -31,41 +31,27 @@ public:
   void solve(PlannerSolution<Diagnostics> &recipient,
              ProblemParameters parameters, std::span<const float> start,
              std::span<const float> end) {
-    std::pair<std::size_t, std::optional<Solution>> res;
-    switch (problem_.parameters.strategy) {
+    auto solve_ = [&](auto extender) {
+      recipient.iterations = extend_many(extender);
+      recipient.solution = extender.materializeBestSolution();
+      if constexpr (Diagnostics) {
+        extender.dumpDiagnostics(recipient.diagnostics);
+      }
+    };
+
+    switch (parameters.strategy) {
     case ExpansionStrategy::Single:
     case ExpansionStrategy::Star:
-      solve_(recipient, parameters,
-             ExtenderSingle{problem_, parameters, end, TreeBase{start}});
+      solve_(ExtenderSingle{problem_, parameters, end, TreeBase{start}});
       break;
     case ExpansionStrategy::Bidir:
-      solve_(recipient, parameters,
-             ExtenderBidirectional{problem_, parameters, TreeBase{start},
+      solve_(ExtenderBidirectional{problem_, parameters, TreeBase{start},
                                    TreeBase{end}});
       break;
     }
   }
 
 protected:
-  template <bool Diagnostics, typename E>
-  void solve_(PlannerSolution<Diagnostics> &recipient,
-              ProblemParameters parameters, E extender) {
-    recipient.iterations = extend_many(extender);
-    recipient.solution = extender.materializeBestSolution();
-
-    if (Diagnostics) {
-      if constexpr (std::is_same_v<E, ExtenderSingle>) {
-        recipient.diagnostics.nodes.emplace_back(extender.tree.extractNodes());
-      } else {
-        recipient.diagnostics.nodes.emplace_back(
-            extender.trees.first.extractNodes());
-        recipient.diagnostics.nodes.emplace_back(
-            extender.trees.second.extractNodes());
-      }
-      recipient.diagnostics.all_solutions = extender.materializeAllSolutions();
-    }
-  }
-
   Problem<C, S> problem_;
 };
 } // namespace mt_rrt

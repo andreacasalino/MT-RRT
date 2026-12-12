@@ -46,22 +46,6 @@ template <bool Diagnostics> struct PlannerSolution {
   std::conditional<Diagnostics, DiagnosticsInfo, std::monostate> diagnostics;
 };
 
-template <bool Diagnostics> struct ScopedTimer {
-  ScopedTimer(PlannerSolution<Diagnostics> &src)
-      : src_{src}, begin_{std::chrono::high_resolution_clock::now()} {}
-
-  ~ScopedTimer() {
-    auto end = std::chrono::high_resolution_clock::now();
-    src_.time =
-        std::chrono::duration_cast<std::chrono::nanoseconds>(end - begin_);
-  }
-
-private:
-  PlannerSolution<Diagnostics> &src_;
-  std::chrono::high_resolution_clock::time_point begin_;
-  // TODO maybe use a steady clock
-};
-
 /**
  * @brief In order to solve any kind of problem you need to build a kind of
  * Planner, passing for sure the @ProblemDescription.
@@ -86,7 +70,11 @@ template <typename P, bool Diagnostics>
 void solve(P &planner, PlannerSolution<Diagnostics> &recipient,
            ProblemParameters parameters, std::span<const float> start,
            std::span<const float> end) {
-  ScopedTimer<Diagnostics> timer{recipient};
+  auto begin_tp = std::chrono::high_resolution_clock::now();
   planner.solve(recipient, parameters, start, end);
+  auto end_tp =
+      std::chrono::high_resolution_clock::now(); // TODO use steady clock ?
+  recipient.time =
+      std::chrono::duration_cast<std::chrono::nanoseconds>(begin_tp - end_tp);
 }
 } // namespace mt_rrt
