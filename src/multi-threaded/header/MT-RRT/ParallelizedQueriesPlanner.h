@@ -51,9 +51,10 @@ void parallel_near_set(NearSetHandler &result, TreeBaseIterator it,
 template <Connector C> class QueryWorkers {
 public:
   QueryWorkers(std::vector<C *> &connectors,
-               std::vector<std::vector<NearSetElement>> &buffers);
+               std::vector<std::vector<NearSetElement>> &buffers)
+      : connectors_{connectors} {}
 
-  template <typename... Qs> std::jthread spawnWorkers() {
+  template <typename... Qs> void spawnWorkers() {
     for (std::size_t w = 0; w < connectors_.size(); ++w) {
       workers_.emplace_back([w = w](std::stop_token token) {
         while (!token.stop_requested()) {
@@ -82,12 +83,7 @@ public:
   void waitAndAggregate(Q &main_result, A aggregator) {
     while (done_.load(std::memory_order_acquire) < workers_.size()) {
     }
-
-    if constexpr (std::is_same_v<Q, NearestNeighbour>) {
-      // TODO
-    } else if constexpr (std::is_same_v<Q, NearSetHandler>) {
-      // TODO
-    }
+    // TODO aggregate
   }
 
   std::size_t poolSize() const { return workers_.size(); }
@@ -130,41 +126,40 @@ private:
         }
       }
     }
+  }
 
-    std::atomic<std::uint16_t> done_{0};
+  std::atomic<std::uint16_t> done_{0};
 
-    std::vector<C *> &connectors_;
-
-    std::size_t workers_index_{0};
-    std::vector<std::jthread> workers_;
-
-    std::vector<Slot<NearestNeighbour>> nn_;
-
-    std::vector<std::vector<NearSetElement>> &ns_buffers_;
-    std::vector<Slot<NearSetHandler>> ns_;
-  };
-
-private:
   std::vector<C *> &connectors_;
+  std::vector<std::vector<NearSetElement>> &ns_buffers_;
+
+  std::size_t workers_index_{0};
+  std::vector<std::jthread> workers_;
+
+  std::vector<Slot<NearestNeighbour>> nn_;
+
+  std::vector<Slot<NearSetHandler>> ns_;
 };
 
 template <Connector C> class ParallelizedQueriesTree : public TreeBase {
 public:
-  ParallelizedQueriesTree(std::span<const float> root,
-                          QueryWorkers<C> &workers);
+  ParallelizedQueriesTree(std::span<const float> root, QueryWorkers<C> &workers)
+      : TreeBase{root}, workers_{workers} {}
 
   NearestNeighbour nearestNeighbour(std::span<const float> state,
                                     C &main_connector) {
     workers_.push(NearestNeighbour{state});
     NearestNeighbour res{state};
-    detail::parallel_nearest_neighbour(res, iter(), 0, workers_.poolSize());
+    detail::parallel_nearest_neighbour(res, iter(), 0, workers_.poolSize(),
+                                       main_connector);
     workers_.waitAndAggregate(res, ...);
     return res;
   }
 
   void nearSet(NearSetHandler &recipient, C &main_connector) {
     workers_.push(recipient);
-    detail::parallel_near_set(recipient, iter(), 0, workers_.poolSize());
+    detail::parallel_near_set(recipient, iter(), 0, workers_.poolSize(),
+                              main_connector);
     workers_.waitAndAggregate(recipient, ...);
   }
 
@@ -208,10 +203,17 @@ public:
     switch (parameters.strategy) {
     case ExpansionStrategy::Single:
     case ExpansionStrategy::Star:
+      workers.spawnWorkers<NearestNeighbour>();
+      solve_(ExtenderSingle{problem_, parameters, end,
+                            ParallelizedQueriesTree<C>{start, workers}});
+      break;
+    case ExpansionStrategy::Star:
+      workers.spawnWorkers<NearestNeighbour, NearSetHandler>();
       solve_(ExtenderSingle{problem_, parameters, end,
                             ParallelizedQueriesTree<C>{start, workers}});
       break;
     case ExpansionStrategy::Bidir:
+      workers.spawnWorkers<NearestNeighbour>();
       solve_(ExtenderBidirectional{problem_, parameters,
                                    ParallelizedQueriesTree<C>{start, workers},
                                    ParallelizedQueriesTree<C>{end, workers}});
