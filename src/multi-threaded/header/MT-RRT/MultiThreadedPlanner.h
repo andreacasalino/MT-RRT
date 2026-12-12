@@ -50,14 +50,6 @@ protected:
     work(0, fake, getSlot(0));
   }
 
-private:
-  Threads threads_;
-
-  struct alignas(CACHE_LINE_SIZE) ProblemSlot {
-    Problem<C, S> problem;
-  };
-  std::vector<std::optional<ProblemSlot>> slots_;
-
   Problem<C, S> &getSlot(std::size_t index) {
     auto &res = slots_[index];
     if (!res.has_value()) {
@@ -68,5 +60,13 @@ private:
     }
     return slots_[index]->problem;
   }
+
+private:
+  Threads threads_;
+
+  struct alignas(CACHE_LINE_SIZE) ProblemSlot {
+    Problem<C, S> problem;
+  };
+  std::vector<std::optional<ProblemSlot>> slots_;
 };
 } // namespace mt_rrt

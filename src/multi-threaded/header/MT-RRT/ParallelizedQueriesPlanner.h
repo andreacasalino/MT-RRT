@@ -63,17 +63,50 @@ public:
     }
   }
 
-  template <typename Q> void push(Q q, TreeBaseIterator it);
+  template <typename Q> void push(Q q, TreeBaseIterator it) {
+    done_.store(0, std::memory_order_acquire);
+    if constexpr (std::is_same_v<Q, NearestNeighbour>) {
+      for (auto &slot : nn_) {
+        slot.push(q, it);
+      }
+    } else if constexpr (std::is_same_v<Q, NearSetHandler>) {
+      ns_buffers_.clear();
+      for (auto &slot : ns_) {
+        auto &buffer = ns_buffers_.emplace_back();
+        slot.push(NearSetHandler{q.ray, q.pivot, buffer}, it);
+      }
+    }
+  }
 
   template <typename Q, typename A>
-  void waitAndAggregate(Q &main_result, A aggregator);
+  void waitAndAggregate(Q &main_result, A aggregator) {
+    while (done_.load(std::memory_order_acquire) < workers_.size()) {
+    }
+
+    if constexpr (std::is_same_v<Q, NearestNeighbour>) {
+      // TODO
+    } else if constexpr (std::is_same_v<Q, NearSetHandler>) {
+      // TODO
+    }
+  }
 
   std::size_t poolSize() const { return workers_.size(); }
 
 private:
   template <typename Q> struct alignas(CACHE_LINE_SIZE) Slot {
-    Q *try_pop() { return ptr.exchange(nullptr, std::memory_order_acquire); }
+    std::optional<std::pair<Q *, TreeBaseIterator>> try_pop() {
+      auto ptr *= ptr.exchange(nullptr, std::memory_order_acquire);
+      return ptr ? std::make_optional(std::make_pair(ptr, std::move(it)))
+                 : std::nullopt;
+    }
 
+    void push(Q val, TreeBaseIterator iter) {
+      iter = iter;
+      slot.emplace(val);
+      ptr.exchange(&(*slot), std::memory_order_acquire);
+    }
+
+  private:
     TreeBaseIterator iter;
     std::optional<Q> slot;
     std::atomic<Q *> ptr{nullptr};
@@ -81,34 +114,38 @@ private:
 
   template <typename Q> void try_process(std::size_t th_id) {
     if constexpr (std::is_same_v<Q, NearestNeighbour>) {
-      auto *ptr = nn_[th_id - 1].try_pop();
-      if (ptr) {
-        detail::parallel_nearest_neighbour(*ptr, nn_[th_id - 1].iter, th_id,
-                                           workers_.size() + 1);
+      auto maybe_q = nn_[th_id - 1].try_pop();
+      if (maybe_q.has_value()) {
+        detail::parallel_nearest_neighbour(maybe_q->first, maybe_q->second,
+                                           th_id, workers_.size() + 1);
         done_.fetch_add(1, std::memory_order_release);
       }
-    } else {
-      auto *ptr = ns_[th_id - 1].try_pop();
-      if (ptr) {
-        detail::parallel_near_set(*ptr, ns_[th_id - 1].iter, th_id,
-                                  workers_.size() + 1);
-        done_.fetch_add(1, std::memory_order_release);
+    } else if constexpr (std::is_same_v<Q, NearSetHandler>) {
+      auto maybe_q = ns_[th_id - 1].try_pop();
+      if (maybe_q.has_value()) {
+        if (ptr) {
+          detail::parallel_near_set(maybe_q->first, maybe_q->second, th_id,
+                                    workers_.size() + 1);
+          done_.fetch_add(1, std::memory_order_release);
+        }
       }
     }
-  }
 
-  std::atomic<std::uint16_t> done_{0};
+    std::atomic<std::uint16_t> done_{0};
 
-  std::vector<std::unique_ptr<C>>
-      &connectors_; // align connector slot as cache line ?
+    std::vector<C *> &connectors_;
 
-  std::size_t workers_index_{0};
-  std::vector<std::jthread> workers_;
+    std::size_t workers_index_{0};
+    std::vector<std::jthread> workers_;
 
-  std::vector<Slot<NearestNeighbour>> nn_;
+    std::vector<Slot<NearestNeighbour>> nn_;
 
-  std::vector<std::vector<NearSetElement>> &ns_buffers_;
-  std::vector<Slot<NearSetHandler>> ns_;
+    std::vector<std::vector<NearSetElement>> &ns_buffers_;
+    std::vector<Slot<NearSetHandler>> ns_;
+  };
+
+private:
+  std::vector<C *> &connectors_;
 };
 
 template <Connector C> class ParallelizedQueriesTree : public TreeBase {
@@ -142,12 +179,22 @@ private:
 template <Connector C, Sampler S>
 class ParallelizedQueriesPlanner : public MultiThreadedPlanner<C, S> {
 public:
+  using ExtenderSingle = ExtenderSingle<C, S, ParallelizedQueriesTree<C>>;
+  using ExtenderBidirectional =
+      ExtenderBidirectional<C, S, ParallelizedQueriesTree<C>>;
+
   using MultiThreadedPlanner<C, S>::MultiThreadedPlanner;
 
   template <bool Diagnostics>
   void solve(PlannerSolution<Diagnostics> &recipient,
              ProblemParameters parameters, std::span<const float> start,
              std::span<const float> end) {
+    if (connectors_.empty()) {
+      for (std::size_t th_id = 0; th_id < getThreads().get(); ++th_id) {
+        connectors_.push_back(getSlot(th_id).connector.get());
+      }
+    }
+    QueryWorkers workers{connectors_, ns_buffers_};
 
     // TODO code cloned from standard planner
     auto solve_ = [&](auto extender) {
@@ -161,24 +208,19 @@ public:
     switch (parameters.strategy) {
     case ExpansionStrategy::Single:
     case ExpansionStrategy::Star:
-      ParallelizedQueriesTree t{start, getThreads()};
-      solve_(ExtenderSingle{problem_, parameters, end, t});
+      solve_(ExtenderSingle{problem_, parameters, end,
+                            ParallelizedQueriesTree<C>{start, workers}});
       break;
     case ExpansionStrategy::Bidir:
-      solve_(ExtenderBidirectional{problem_, parameters, TreeBase{start},
-                                   TreeBase{end}});
+      solve_(ExtenderBidirectional{problem_, parameters,
+                                   ParallelizedQueriesTree<C>{start, workers},
+                                   ParallelizedQueriesTree<C>{end, workers}});
       break;
     }
   }
 
 private:
-  template <typename... Qs>
-  void spawnWorker(std::stop_token token, C &connector, Qs &...queries) {
-    while (!token.stop_requested()) {
-      (queries.update(connector), ...);
-    }
-  }
-
+  std::vector<C *> connectors_;
   std::vector<std::vector<NearSetElement>> ns_buffers_;
 };
 } // namespace mt_rrt
