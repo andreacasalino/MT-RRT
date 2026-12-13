@@ -40,9 +40,8 @@ struct ExtendTestBase : public trivial_problem::TestScenarioBase<S, strategy> {
     if constexpr (std::is_same_v<extender_type,
                                  ExtenderSingle<trivial_problem::TrivialProblem,
                                                 TreeBase>>) {
-      extender.emplace(this->data.problem, this->data.paremeters,
-                       this->data.end.asView(),
-                       TreeBase{this->data.start.asView()});
+      extender.emplace(this->problem, this->parameters, this->end.asView(),
+                       TreeBase{this->start.asView()});
     } else {
       extender.emplace(this->data.problem, this->data.paremeters,
                        TreeBase{this->data.start.asView()},

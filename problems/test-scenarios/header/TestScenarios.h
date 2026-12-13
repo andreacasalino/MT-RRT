@@ -47,8 +47,8 @@ struct TestScenarioBase : public S {
   ~TestScenarioBase() {
     LogResult recipient;
 
-    nlohmann::to_json(recipient.addToScene("start"), this->start.data());
-    nlohmann::to_json(recipient.addToScene("end"), this->end.data());
+    nlohmann::to_json(recipient.addToScene("start"), this->start.asView());
+    nlohmann::to_json(recipient.addToScene("end"), this->end.asView());
 
     for (const auto &tree : this->diag.nodes) {
       recipient.addTree(tree);
@@ -58,7 +58,7 @@ struct TestScenarioBase : public S {
       recipient.addSolution(solution);
     }
 
-    to_json(recipient, *this->data.problem.connector->getChecker().getBoxes());
+    to_json(recipient, *this->problem.connector->getChecker().getBoxes());
     Logger::get().add_test_result(recipient.get());
   }
 
@@ -67,7 +67,7 @@ struct TestScenarioBase : public S {
       const auto &ref = this->optimal;
       using T = decltype(ref);
 
-      if constexpr (std::is_array_v<T, const Solution &>) {
+      if constexpr (std::is_same_v<T, const Solution &>) {
         return geom::curve_similarity(*this->solution, this->optimal) < toll;
       } else {
         return std::any_of(this->optimal.begin(), this->optimal.end(),
