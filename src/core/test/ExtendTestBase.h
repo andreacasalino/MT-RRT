@@ -32,11 +32,11 @@ template <> struct ExtenderSelction<ExpansionStrategy::Bidir> {
       ExtenderBidirectional<trivial_problem::TrivialProblem, TreeBase>;
 };
 
-template <trivial_problem::Kind kind, ExpansionStrategy strategy>
-struct ExtendTestBase : public TestScenarioBase<kind, strategy> {
+template <typename S, ExpansionStrategy strategy>
+struct ExtendTestBase : public TestScenarioBase<S, strategy> {
   using extender_type = typename ExtenderSelction<strategy>::extender_type;
 
-  ExtendTestBase() : TestScenarioBase<kind, strategy>{} {
+  ExtendTestBase() : TestScenarioBase<S, strategy>{} {
     if constexpr (std::is_same_v<extender_type,
                                  ExtenderSingle<trivial_problem::TrivialProblem,
                                                 TreeBase>>) {
@@ -52,6 +52,7 @@ struct ExtendTestBase : public TestScenarioBase<kind, strategy> {
 
   void solve() {
     extend_many(*extender);
+    this->solution = extender->materializeBestSolution();
     extender->dumpDiag(this->diag);
   }
 
