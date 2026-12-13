@@ -5,63 +5,51 @@
 #include "ExtendTestBase.h"
 
 namespace mt_rrt::testing {
-using TheExtender =
-    ExtenderSingle<trivial_problem::Connector, HyperBox, TreeBase>;
+template <typename S> struct ExtendStarTest : ::testing::Test {};
 
-struct ExtendStarTestFixture : ::testing::TestWithParam<trivial_problem::Kind> {
-  std::vector<mt_rrt::Solution>
-  possibleOptimalSolutions(std::span<const float> start,
-                           std::span<const float> end) const {
-    auto to_array_ = [](std::span<const float> point) {
-      return std::array<float, 2>{point[0], point[1]};
-    };
+using ExtendStarTestTypes =
+    ::testing::Types<trivial_problem::EmptyScenario,
+                     trivial_problem::SmallObstacleScenario,
+                     trivial_problem::ClutteredScenario>;
 
-    switch (GetParam()) {
-    case trivial_problem::Kind::Empty:
-      return {trivial_problem::solution_from_points(
-          {to_array_(start), to_array_(end)})};
-    case trivial_problem::Kind::SmallObstacle:
-      return {trivial_problem::solution_from_points(
-                  {to_array_(start), {-0.8f, 0.8f}, to_array_(end)}),
-              trivial_problem::solution_from_points(
-                  {to_array_(start), {0.8f, -0.8f}, to_array_(end)})};
-    default:
-      // case trivial_problem::Kind::Cluttered:
-      return {trivial_problem::solution_from_points(
-          {to_array_(start), {1.f / 3.f, 0}, to_array_(end)})};
-    }
-  }
-};
+// 3. Associate the test fixture with the list of types
+TYPED_TEST_SUITE(ExtendStarTest, ExtendStarTestTypes);
 
-TEST_P(ExtendStarTestFixture, search) {
-  ExtendTestBase<TheExtender, ExpansionStrategy::Star> base;
-  auto &[problem, parameters, start, end] = base.init(GetParam());
-  base.extender.emplace(problem, parameters, end.asView(), start.asView());
+// struct ExtendStarTestFixture :
+// ::testing::TestWithParam<trivial_problem::Kind> {
+//   std::vector<mt_rrt::Solution>
+//   possibleOptimalSolutions(std::span<const float> start,
+//                            std::span<const float> end) const {
+//     auto to_array_ = [](std::span<const float> point) {
+//       return std::array<float, 2>{point[0], point[1]};
+//     };
 
-  extend_many(*base.extender);
+//     switch (GetParam()) {
+//     case trivial_problem::Kind::Empty:
+//       return {trivial_problem::solution_from_points(
+//           {to_array_(start), to_array_(end)})};
+//     case trivial_problem::Kind::SmallObstacle:
+//       return {trivial_problem::solution_from_points(
+//                   {to_array_(start), {-0.8f, 0.8f}, to_array_(end)}),
+//               trivial_problem::solution_from_points(
+//                   {to_array_(start), {0.8f, -0.8f}, to_array_(end)})};
+//     default:
+//       // case trivial_problem::Kind::Cluttered:
+//       return {trivial_problem::solution_from_points(
+//           {to_array_(start), {1.f / 3.f, 0}, to_array_(end)})};
+//     }
+//   }
+// };
 
-  ASSERT_FALSE(base.extender->getSolutions().empty());
-  auto all_solutions = base.extender->materializeAllSolutions();
-  ASSERT_FALSE(all_solutions.empty());
+TYPED_TEST(ExtendStarTest, check_optimality) {
+  TestScenarioBase<TypeParam, ExpansionStrategy::Star> the_test;
 
-  bool solutions_ok =
-      check_solutions(problem.connector->getChecker(),
-                      base.extender->materializeAllSolutions(), start, end);
-  ASSERT_TRUE(solutions_ok);
+  the_test.solve();
 
-  auto optimal_paths = possibleOptimalSolutions(start.asView(), end.asView());
-
-  bool is_optimal =
-      std::any_of(optimal_paths.begin(), optimal_paths.end(),
-                  [seq = base.extender->materializeBestSolution().value()](
-                      const auto &candidate) {
-                    return geom::curve_similarity(seq, candidate) <= 0.2f;
-                  });
-  EXPECT_TRUE(is_optimal);
+  ASSERT_FALSE(this->diag.solutions.empty());
+  ASSERT_TRUE(check_solutions(*the_test.proble.getChecker(),
+                              this->diag.solutions, the_test.start,
+                              the_test.end));
+  ASSERT_TRUE(this->check_optimality(0.2f));
 }
-
-INSTANTIATE_TEST_CASE_P(ExtendStarTest, ExtendStarTestFixture,
-                        ::testing::Values(trivial_problem::Kind::Empty,
-                                          trivial_problem::Kind::SmallObstacle,
-                                          trivial_problem::Kind::Cluttered));
 } // namespace mt_rrt::testing

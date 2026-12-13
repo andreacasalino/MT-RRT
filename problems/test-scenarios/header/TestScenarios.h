@@ -11,46 +11,37 @@
 #include <array>
 
 namespace mt_rrt::trivial_problem {
-enum class Kind { Empty, NoSolution, SmallObstacle, Cluttered };
-
-struct ScenarioData {
+struct Scenario {
   TrivialProblem problem;
   ProblemParameters parameters;
   geom::PointAllocated start;
   geom::PointAllocated end;
-
-  static ScenarioData make(Kind kind, ExpansionStrategy strategy);
 };
 
-template <Kind kind, ExpansionStrategy strategy> struct Scenario {};
-
-template <ExpansionStrategy strategy> struct Scenario<Kind::Empty, strategy> {
-  ScenarioData data{ScenarioData::make(Kind::Empty)};
+struct EmptyScenario : Scenario {
+  EmptyScenario();
 
   Solution optimal;
 };
 
-template <ExpansionStrategy strategy>
-struct Scenario<Kind::NoSolution, strategy> {
-  ScenarioData data{ScenarioData::make(Kind::NoSolution)};
+struct NoSolutionScenario : Scenario {
+  NoSolutionScenario();
 };
 
-template <ExpansionStrategy strategy>
-struct Scenario<Kind::SmallObstacle, strategy> {
-  ScenarioData data{ScenarioData::make(Kind::SmallObstacle)};
+struct SmallObstacleScenario : Scenario {
+  SmallObstacleScenario();
 
   std::array<Solution, 2> optimal;
 };
 
-template <ExpansionStrategy strategy>
-struct Scenario<Kind::Cluttered, strategy> {
-  ScenarioData data{ScenarioData::make(Kind::Cluttered)};
+struct ClutteredScenario : Scenario {
+  ClutteredScenario();
 
   std::vector<Solution> optimal;
 };
 
-template <Kind kind, ExpansionStrategy strategy>
-struct TestScenarioBase : public Scenario<kind, strategy> {
+template <typename S, ExpansionStrategy strategy>
+struct TestScenarioBase : public S {
   ~TestScenarioBase() {
     nlohmann::to_json(recipient.addToScene("start"), this->data.start.data());
     nlohmann::to_json(recipient.addToScene("end"), this->data.end.data());
@@ -67,7 +58,7 @@ struct TestScenarioBase : public Scenario<kind, strategy> {
     Logger::get().add_test_result(recipient.get());
   }
 
-  bool check_optimality(TestScenarioBase<kind, strategy> &test, float toll) {
+  bool check_optimality(float toll) {
     if constexpr (requires { this->optimal; }) {
       const auto &ref = this->optimal;
       using T = decltype(ref);
