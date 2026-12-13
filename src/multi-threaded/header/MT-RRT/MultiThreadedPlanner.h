@@ -7,10 +7,8 @@
 
 #pragma once
 
-#include <MT-RRT/Connector.h>
 #include <MT-RRT/Limited.h>
 #include <MT-RRT/Problem.h>
-#include <MT-RRT/Sampler.h>
 #include <MT-RRT/Types.h>
 
 #include <optional>

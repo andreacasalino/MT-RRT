@@ -17,7 +17,7 @@ using ThePlanner =
                 typename trivial_problem::TrivialProblem::sampler_type>;
 
 template <typename SAndS> struct MultiThreadedPlannerTest : ::testing::Test {
-  template <typename P> PlannerSolution<true> solve(P &planner) {
+  template <typename P> PlannerSolution<true> solve_(P &planner) {
     PlannerSolution<true> solution;
 
     planner.solve(solution, scenario.parameters, scenario.start.asView(),
@@ -49,7 +49,7 @@ TYPED_TEST_SUITE(EmbarassinglyParallelPlannerTest,
                  EmbarassinglyParallelPlannerTestTypes);
 
 TYPED_TEST(EmbarassinglyParallelPlannerTest, check_planner) {
-  auto solution = this->solve(*planner);
+  auto solution = this->solve_(*planner);
 
   if constexpr (!std::is_same_v<typename TypParam::scenario_type,
                                 trivial_problem::NoSolutionScenario>) {

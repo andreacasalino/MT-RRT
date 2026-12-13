@@ -7,11 +7,13 @@
 
 #pragma once
 
+#include <MT-RRT/Connector.h>
 #include <MT-RRT/Extender.hxx>
 #include <MT-RRT/ExtenderBidir.h>
 #include <MT-RRT/ExtenderSingle.h>
-#include <MT-RRT/MultiThreadedPlanner.h>
 #include <MT-RRT/Planner.h>
+#include <MT-RRT/Problem.h>
+#include <MT-RRT/Sampler.h>
 #include <MT-RRT/TreeBase.h>
 
 #include <mutex>
