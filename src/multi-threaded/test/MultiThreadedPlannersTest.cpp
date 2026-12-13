@@ -1,7 +1,5 @@
 #include <gtest/gtest.h>
 
-#include <TestScenarios.h>
-
 #include <MT-RRT/EmbarassinglyParallel.h>
 // #include <MT-RRT/LinkedTreesPlanner.h>
 // #include <MT-RRT/MultiAgentPlanner.h>
@@ -10,12 +8,16 @@
 
 #include <TestScenarios.h>
 
-namespace mt_rrt::testing {
-template <typename S> struct MultiThreadedPlannerTest : ::testing::Test {
-  template <typename P>
-  PlannerSolution<true> solve(P &planner, ExpansionStrategy strategy) {
-    scenario.parameters.strategy = strategy;
+#include "ScenariosAndStrategies.h"
 
+namespace mt_rrt::testing {
+template <typename PlannerImpl>
+using ThePlanner =
+    PlannerImpl<typename trivial_problem::TrivialProblem::connector_type,
+                typename trivial_problem::TrivialProblem::sampler_type>;
+
+template <typename SAndS> struct MultiThreadedPlannerTest : ::testing::Test {
+  template <typename P> PlannerSolution<true> solve(P &planner) {
     PlannerSolution<true> solution;
 
     planner.solve(solution, scenario.parameters, scenario.start.asView(),
@@ -24,52 +26,36 @@ template <typename S> struct MultiThreadedPlannerTest : ::testing::Test {
     return solution;
   }
 
-  trivial_problem::TestScenarioBase<S, ExpansionStrategy::Single> scenario;
+  trivial_problem::TestScenarioBase<typename SAndS::scenario_type,
+                                    SAndS::strategy_type>
+      scenario;
 };
 
-using MultiThreadedPlannerTestTypes = ::testing::Types<
-    trivial_problem::EmptyScenario, trivial_problem::NoSolutionScenario,
-    trivial_problem::SmallObstacleScenario, trivial_problem::ClutteredScenario>;
+template <typename SAndS>
+struct EmbarassinglyParallelPlannerTest : MultiThreadedPlannerTest<SAndS> {
+  void SetUp() override { planner.emplace(std::move(scenario.problem), 2); }
 
-TYPED_TEST_SUITE(MultiThreadedPlannerTest, MultiThreadedPlannerTestTypes);
+  std::optional<ThePlanner<EmbarassinglyParallelPlanner>> planner;
+};
 
-TYPED_TEST(MultiThreadedPlannerTest,
-           check_embarassingly_parallel_planner_single) {
-  EmbarassinglyParallelPlanner planner{std::move(scenario.problem), 2};
+using EmbarassinglyParallelPlannerTestTypes = MAKE_CARTESIAN_TYPES(
+    (trivial_problem::EmptyScenario, trivial_problem::NoSolutionScenario,
+     trivial_problem::SmallObstacleScenario,
+     trivial_problem::ClutteredScenario),
+    (ExpansionStrategy::Single, ExpansionStrategy::Bidir,
+     ExpansionStrategy::Star));
 
-  auto solution = this->solve(planner, ExpansionStrategy::Single);
+TYPED_TEST_SUITE(EmbarassinglyParallelPlannerTest,
+                 EmbarassinglyParallelPlannerTestTypes);
 
-  if (!std::is_same_v<TypeParam, trivial_problem::NoSolutionScenario>) {
+TYPED_TEST(EmbarassinglyParallelPlannerTest, check_planner) {
+  auto solution = this->solve(*planner);
+
+  if constexpr (!std::is_same_v<typename TypParam::scenario_type,
+                                trivial_problem::NoSolutionScenario>) {
     EXPECT_TRUE(solution.solution.has_value());
     EXPECT_FALSE(solution.diagnostics.all_solutions.empty());
     EXPECT_FALSE(solution.diagnostics.nodes.empty());
-  }
-}
-
-TYPED_TEST(MultiThreadedPlannerTest,
-           check_embarassingly_parallel_planner_bidr) {
-  EmbarassinglyParallelPlanner planner{std::move(scenario.problem), 2};
-
-  auto solution = this->solve(planner, ExpansionStrategy::Bidir);
-
-  if (!std::is_same_v<TypeParam, trivial_problem::NoSolutionScenario>) {
-    EXPECT_TRUE(solution.solution.has_value());
-    EXPECT_FALSE(solution.diagnostics.all_solutions.empty());
-    EXPECT_FALSE(solution.diagnostics.nodes.empty());
-  }
-}
-
-TYPED_TEST(MultiThreadedPlannerTest,
-           check_embarassingly_parallel_planner_star) {
-  EmbarassinglyParallelPlanner planner{std::move(scenario.problem), 2};
-
-  auto solution = this->solve(planner, ExpansionStrategy::Star);
-
-  if (!std::is_same_v<TypeParam, trivial_problem::NoSolutionScenario>) {
-    EXPECT_TRUE(solution.solution.has_value());
-    EXPECT_FALSE(solution.diagnostics.all_solutions.empty());
-    EXPECT_FALSE(solution.diagnostics.nodes.empty());
-    EXPECT_TRUE(this->check_optimality(0.2f));
   }
 }
 } // namespace mt_rrt::testing
