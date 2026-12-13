@@ -43,8 +43,10 @@ struct ClutteredScenario : Scenario {
 template <typename S, ExpansionStrategy strategy>
 struct TestScenarioBase : public S {
   ~TestScenarioBase() {
-    nlohmann::to_json(recipient.addToScene("start"), this->data.start.data());
-    nlohmann::to_json(recipient.addToScene("end"), this->data.end.data());
+    LogResult recipient;
+
+    nlohmann::to_json(recipient.addToScene("start"), this->start.data());
+    nlohmann::to_json(recipient.addToScene("end"), this->end.data());
 
     for (const auto &tree : this->diag.nodes) {
       recipient.addTree(tree);
@@ -68,7 +70,7 @@ struct TestScenarioBase : public S {
       } else {
         return std::any_of(this->optimal.begin(), this->optimal.end(),
                            [&](const auto &candidate) {
-                             return geom::curve_similarity(*this->solution, ,
+                             return geom::curve_similarity(*this->solution,
                                                            candidate) <= toll;
                            });
       }

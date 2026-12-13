@@ -53,7 +53,7 @@ public:
 
   void addSolution(const Solution &solution);
 
-  void addPlannerSolution(const PlannerSolution &sol);
+  // void addPlannerSolution(const PlannerSolution &sol);
 
 private:
   nlohmann::json content;
