@@ -40,10 +40,14 @@ public:
   void dump(PlannerSolution<Diagnostics> &recipient) {
     this->Extender<P, ExtenderSingleSolution>::dump(recipient);
     if constexpr (Diagnostics) {
-      recipient.nodes.emplace_back(tree.extractNodes());
-      for (auto &&sol : this->materializeAllSolutions()) {
-        recipient.all_solutions.emplace_back(std::move(sol));
-      }
+      this->dumpDiag(recipient.diagnostics);
+    }
+  }
+
+  void dumpDiag(DiagnosticsInfo &recipient) {
+    recipient.nodes.emplace_back(tree.extractNodes());
+    for (auto &&sol : this->materializeAllSolutions()) {
+      recipient.all_solutions.emplace_back(std::move(sol));
     }
   }
 

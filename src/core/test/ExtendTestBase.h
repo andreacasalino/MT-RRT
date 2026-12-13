@@ -34,41 +34,27 @@ template <> struct ExtenderSelction<ExpansionStrategy::Bidir> {
 
 template <trivial_problem::Kind kind, ExpansionStrategy strategy>
 struct ExtendTestBase : public TestScenarioBase<kind, strategy> {
-  ExtendTestBase() {
-    // TODO init extender
+  using extender_type = typename ExtenderSelction<strategy>::extender_type;
+
+  ExtendTestBase() : TestScenarioBase<kind, strategy>{} {
+    if constexpr (std::is_same_v<extender_type,
+                                 ExtenderSingle<trivial_problem::TrivialProblem,
+                                                TreeBase>>) {
+      extender.emplace(this->data.problem, this->data.paremeters,
+                       this->data.end.asView(),
+                       TreeBase{this->data.start.asView()});
+    } else {
+      extender.emplace(this->data.problem, this->data.paremeters,
+                       TreeBase{this->data.start.asView()},
+                       TreeBase{this->data.end.asView()});
+    }
   }
 
   void solve() {
-    // TODO extend
-
-    // TODO populate this->diag values
+    extend_many(*extender);
+    extender->dumpDiag(this->diag);
   }
 
-  // ~ExtendTestBase() {
-  //   LogResult recipient;
-  //   if constexpr (requires { extender->tree; }) {
-  //     nlohmann::to_json(recipient.addToScene("start"),
-  //                       extender->tree.root()->data().state);
-  //     nlohmann::to_json(recipient.addToScene("end"), extender->target());
-  //     recipient.addTree(extender->tree.getNodes());
-  //   } else {
-  //     nlohmann::to_json(recipient.addToScene("start"),
-  //                       extender->trees.first.root()->data().state);
-  //     nlohmann::to_json(recipient.addToScene("end"),
-  //                       extender->trees.second.root()->data().state);
-  //     recipient.addTree(extender->trees.first.getNodes());
-  //     recipient.addTree(extender->trees.second.getNodes());
-  //   }
-  //   for (auto &&solution : extender->materializeAllSolutions()) {
-  //     recipient.addSolution(solution);
-  //   }
-
-  //   to_json(recipient,
-  //   *scenario->problem.connector->getChecker().getBoxes());
-  //   Logger::get().add_test_result(recipient.get());
-  // }
-
-  using extender_type = typename ExtenderSelction<strategy>::extender_type;
   std::optional<extender_type> extender;
 };
 } // namespace mt_rrt::testing
