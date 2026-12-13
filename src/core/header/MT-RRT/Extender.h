@@ -33,7 +33,7 @@ concept FoundSolution = requires(const S obj_const) {
   { obj_const.materialize() } -> std::same_as<Solution>;
 };
 
-template <Connector C, Sampler S, FoundSolution Sol> class Extender {
+template <IsProblem P, FoundSolution Sol> class Extender {
 public:
   std::optional<Solution> materializeBestSolution() const;
 
@@ -62,7 +62,7 @@ public:
   }
 
 protected:
-  Extender(Problem<C, S> &problem, ProblemParameters parameters)
+  Extender(P &problem, ProblemParameters parameters)
       : problem_{problem}, parameters_{parameters},
         determinismRegulator_{problem.sampler->sampleSeed(),
                               parameters.determinism} {}
@@ -100,7 +100,7 @@ private:
                OnExtensionNotPossible on_not_possible,
                OnTargetReached on_target_reached, OnSteered on_steered);
 
-  Problem<C, S> &problem_;
+  P &problem_;
   ProblemParameters parameters_;
   std::vector<Sol> solutions_;
   DeterminismRegulator determinismRegulator_;

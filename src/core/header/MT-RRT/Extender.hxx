@@ -73,14 +73,14 @@ std::size_t extend_many(E &ext,
   return detail::extend_many_wrapper(ext, shared_check);
 }
 
-template <Connector C, Sampler S, FoundSolution Sol>
+template <IsProblem P, FoundSolution Sol>
 template <tree::HasBasicMethods T, bool IsDeterministic,
           typename OnExtensionNotPossible, typename OnTargetReached,
           typename OnSteered>
-void Extender<C, S, Sol>::extend_(std::span<const float> target, T &tree,
-                                  OnExtensionNotPossible on_not_possible,
-                                  OnTargetReached on_target_reached,
-                                  OnSteered on_steered) {
+void Extender<P, Sol>::extend_(std::span<const float> target, T &tree,
+                               OnExtensionNotPossible on_not_possible,
+                               OnTargetReached on_target_reached,
+                               OnSteered on_steered) {
   const Node *nearest =
       find_nearest_neighbour(target, tree, *problem_.connector);
   if (!nearest) {
@@ -131,8 +131,8 @@ void Extender<C, S, Sol>::extend_(std::span<const float> target, T &tree,
   }
 }
 
-template <Connector C, Sampler S, FoundSolution Sol>
-std::optional<Solution> Extender<C, S, Sol>::materializeBestSolution() const {
+template <IsProblem P, FoundSolution Sol>
+std::optional<Solution> Extender<P, Sol>::materializeBestSolution() const {
   auto it_best = std::min_element(
       solutions_.begin(), solutions_.end(),
       [&](const auto &a, const auto &b) { return a.costTot < b.costTot; });
@@ -142,8 +142,8 @@ std::optional<Solution> Extender<C, S, Sol>::materializeBestSolution() const {
              : std::make_optional(it_best->materialize());
 }
 
-template <Connector C, Sampler S, FoundSolution Sol>
-std::vector<Solution> Extender<C, S, Sol>::materializeAllSolutions() const {
+template <IsProblem P, FoundSolution Sol>
+std::vector<Solution> Extender<P, Sol>::materializeAllSolutions() const {
   auto rng = solutions_ | std::views::transform([](const auto &sol) {
                return sol.materialize();
              });

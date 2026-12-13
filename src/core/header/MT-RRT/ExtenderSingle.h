@@ -21,12 +21,12 @@ struct ExtenderSingleSolution {
   Positive cost2Target;
 };
 
-template <Connector C, Sampler S, tree::HasBasicMethods T>
-class ExtenderSingle : public Extender<C, S, ExtenderSingleSolution> {
+template <IsProblem P, tree::HasBasicMethods T>
+class ExtenderSingle : public Extender<P, ExtenderSingleSolution> {
 public:
-  ExtenderSingle(Problem<C, S> &prblm, ProblemParameters parameters,
+  ExtenderSingle(P &prblm, ProblemParameters parameters,
                  std::span<const float> target, T t)
-      : Extender<C, S, ExtenderSingleSolution>{prblm, parameters},
+      : Extender<P, ExtenderSingleSolution>{prblm, parameters},
         tree{std::move(t)}, target_{target}, rewiring_{prblm.gamma,
                                                        target_.size()} {}
 
@@ -54,8 +54,8 @@ private:
 
 /////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////
 
-template <Connector C, Sampler S, tree::HasBasicMethods T>
-void ExtenderSingle<C, S, T>::extend() {
+template <IsProblem P, tree::HasBasicMethods T>
+void ExtenderSingle<P, T>::extend() {
   auto on_steered = [&](Node *steered) {
     if (this->parameters().strategy == ExpansionStrategy::Star) {
       /////////////// star rewiring ///////////////

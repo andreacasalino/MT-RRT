@@ -58,6 +58,7 @@ concept Connector = requires(C obj, std::span<const float> start,
 }
 &&std::is_base_of_v<Copiable<C>, C>;
 
+// TODO use me
 template <typename C>
 concept IsSimmetric = std::is_base_of_v<SimmetricProblemTag, C>;
 } // namespace mt_rrt

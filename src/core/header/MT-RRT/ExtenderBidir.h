@@ -23,15 +23,20 @@ struct ExtenderBidirectionalSolution {
   Positive cost2Bridge;
 };
 
-template <Connector C, Sampler S, tree::HasBasicMethods T>
+template <IsProblem P, tree::HasBasicMethods T>
 class ExtenderBidirectional
-    : public Extender<C, S, ExtenderBidirectionalSolution> {
+    : public Extender<P, ExtenderBidirectionalSolution> {
 public:
-  ExtenderBidirectional(Problem<C, S> &prblm, ProblemParameters parameters,
-                        T first, T second)
-      : Extender<C, S, ExtenderBidirectionalSolution>{prblm, parameters},
+  ExtenderBidirectional(P &prblm, ProblemParameters parameters, T first,
+                        T second)
+      : Extender<P, ExtenderBidirectionalSolution>{prblm, parameters},
         trees{std::make_pair(std::move(first), std::move(second))},
-        master_{&trees.first}, slave_{&trees.second} {}
+        master_{&trees.first}, slave_{&trees.second} {
+    if constexpr (!std::is_base_of_v<SimmetricProblemTag, P>) {
+      throw Error{"Bidirectional strategies are not allowed for non simmetric "
+                  "problem"};
+    }
+  }
 
   std::pair<T, T> trees;
 
@@ -78,8 +83,8 @@ private:
 
 /////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////
 
-template <Connector C, Sampler S, tree::HasBasicMethods T>
-void ExtenderBidirectional<C, S, T>::extend() {
+template <IsProblem P, tree::HasBasicMethods T>
+void ExtenderBidirectional<P, T>::extend() {
   RAIISwapper swapper{this};
 
   const Node *master_added{nullptr};

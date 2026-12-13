@@ -20,12 +20,12 @@ namespace mt_rrt {
  * @brief the classical mon-thread solver described in Section "Background on
  * RRT" of the documentation.
  */
-template <Connector C, Sampler S> class StandardPlanner {
-  using ExtenderSingle = ExtenderSingle<C, S, TreeBase>;
-  using ExtenderBidirectional = ExtenderBidirectional<C, S, TreeBase>;
+template <IsProblem P> class StandardPlanner {
+  using ExtenderSingle = ExtenderSingle<P, TreeBase>;
+  using ExtenderBidirectional = ExtenderBidirectional<P, TreeBase>;
 
 public:
-  StandardPlanner(Problem<C, S> problem) : problem_{std::move(problem)} {}
+  StandardPlanner(P problem) : problem_{std::move(problem)} {}
 
   template <bool Diagnostics>
   void solve(PlannerSolution<Diagnostics> &recipient,
@@ -49,6 +49,6 @@ public:
   }
 
 protected:
-  Problem<C, S> problem_;
+  P problem_;
 };
 } // namespace mt_rrt

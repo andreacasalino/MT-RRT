@@ -10,7 +10,7 @@
 namespace mt_rrt::trivial_problem {
 enum class Kind { Empty, NoSolution, SmallObstacle, Cluttered };
 
-struct ExtendProblem {
+struct TestScenario {
   TrivialProblem problem;
   ProblemParameters parameters;
   geom::PointAllocated start;

@@ -2,19 +2,14 @@
 
 #include <LogResult.h>
 #include <TestScenarios.h>
-#include <TrivialProblemConversions.h>
 
 #include <MT-RRT/EmbarassinglyParallel.h>
-#include <MT-RRT/LinkedTreesPlanner.h>
-#include <MT-RRT/MultiAgentPlanner.h>
-#include <MT-RRT/ParallelizedQueriesPlanner.h>
-#include <MT-RRT/SharedTreePlanner.h>
+// #include <MT-RRT/LinkedTreesPlanner.h>
+// #include <MT-RRT/MultiAgentPlanner.h>
+// #include <MT-RRT/ParallelizedQueriesPlanner.h>
+// #include <MT-RRT/SharedTreePlanner.h>
 
-#include <functional>
-
-using namespace mt_rrt;
-
-namespace {
+namespace mt_rrt::testing {
 struct OptimalSolutions {
   static OptimalSolutions &get() {
     static OptimalSolutions res = OptimalSolutions{};
@@ -177,7 +172,6 @@ protected:
     }
   }
 };
-} // namespace
 
 using MultiThreadedPlannerTestTypes = testing::Types<
 
@@ -216,3 +210,4 @@ TYPED_TEST(MultiThreadedPlannerTest, search_cluttered) {
   this->template solve<typename Info::ThePlanner, Info::TheStrategy>(
       trivial::Kind::Cluttered);
 }
+} // namespace mt_rrt::testing

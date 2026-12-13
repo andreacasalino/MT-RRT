@@ -12,6 +12,7 @@
 #include <MT-RRT/Types.h>
 
 #include <memory>
+#include <type_traits>
 
 namespace mt_rrt {
 /**
@@ -19,7 +20,10 @@ namespace mt_rrt {
  * problems to solve.
  */
 template <Connector C, Sampler S> struct Problem {
+  using connector_type = C;
   std::unique_ptr<C> connector;
+
+  using sampler_type = S;
   std::unique_ptr<S> sampler;
 
   /**
@@ -28,4 +32,15 @@ template <Connector C, Sampler S> struct Problem {
    */
   Positive gamma;
 };
+
+namespace detail {
+template <Connector C, Sampler S> void accepts_a_problem(const Problem<C, S> &);
+}
+
+template <typename P>
+concept IsProblem = !std::is_void_v<std::remove_cvref_t<P>> &&
+                    requires(const std::remove_cvref_t<P> &obj) {
+  detail::accepts_a_problem(obj);
+};
+
 } // namespace mt_rrt
