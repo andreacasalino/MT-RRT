@@ -38,7 +38,7 @@ public:
 
   template <bool Diagnostics>
   void dump(PlannerSolution<Diagnostics> &recipient) {
-    this->Extender<C, S, ExtenderSingleSolution>::dump(recipient);
+    this->Extender<P, ExtenderSingleSolution>::dump(recipient);
     if constexpr (Diagnostics) {
       recipient.nodes.emplace_back(tree.extractNodes());
       for (auto &&sol : this->materializeAllSolutions()) {
@@ -60,6 +60,8 @@ void ExtenderSingle<P, T>::extend() {
     if (this->parameters().strategy == ExpansionStrategy::Star) {
       /////////////// star rewiring ///////////////
       rewiring_.update(*steered, tree, *this->problem().connector);
+
+      using C = typename P::connector_type;
 
       if constexpr (tree::HasCustomRewiring<T, C>) {
         tree.applyRewiring(*steered, rewiring_.getRewires(),
