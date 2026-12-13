@@ -7,7 +7,12 @@
 
 #pragma once
 
+#include <MT-RRT/Extender.hxx>
+#include <MT-RRT/ExtenderBidir.h>
+#include <MT-RRT/ExtenderSingle.h>
 #include <MT-RRT/MultiThreadedPlanner.h>
+#include <MT-RRT/Planner.h>
+#include <MT-RRT/TreeBase.h>
 
 #include <mutex>
 
@@ -17,13 +22,13 @@ namespace mt_rrt {
  * classical version of the planner. The best solution among thosw found by all
  * threads is returned.
  */
-template <Connector C, Sampler S>
-class EmbarassinglyParallelPlanner : public MultiThreadedPlanner<C, S> {
-  using ExtenderSingle = ExtenderSingle<C, S, TreeBase>;
-  using ExtenderBidirectional = ExtenderBidirectional<C, S, TreeBase>;
+template <IsProblem P>
+class EmbarassinglyParallelPlanner : public MultiThreadedPlanner<P> {
+  using TheExtenderSingle = ExtenderSingle<P, TreeBase>;
+  using TheExtenderBidirectional = ExtenderBidirectional<P, TreeBase>;
 
 public:
-  using MultiThreadedPlanner<C, S>::MultiThreadedPlanner;
+  using MultiThreadedPlanner<P>::MultiThreadedPlanner;
 
   template <bool Diagnostics>
   void solve(PlannerSolution<Diagnostics> &recipient,
@@ -40,21 +45,20 @@ public:
       extender.dump(recipient);
     };
 
-    this->spawnWorkers(
-        std::size_t th_idx, std::stop_token _, [&](Problem<C, S> &problem) {
-          switch (parameters.strategy) {
-          case ExpansionStrategy::Single:
-          case ExpansionStrategy::Star:
-            solve_(th_idx,
-                   ExtenderSingle{problem, parameters, end, TreeBase{start}});
-            break;
-          case ExpansionStrategy::Bidir:
-            solve_(th_idx,
-                   ExtenderBidirectional{problem, parameters, TreeBase{start},
-                                         TreeBase{end}});
-            break;
-          }
-        });
+    this->spawnWorkers(std::size_t th_idx, std::stop_token _, [&](P &problem) {
+      switch (parameters.strategy) {
+      case ExpansionStrategy::Single:
+      case ExpansionStrategy::Star:
+        solve_(th_idx,
+               TheExtenderSingle{problem, parameters, end, TreeBase{start}});
+        break;
+      case ExpansionStrategy::Bidir:
+        solve_(th_idx,
+               TheExtenderBidirectional{problem, parameters, TreeBase{start},
+                                        TreeBase{end}});
+        break;
+      }
+    });
   }
 };
 } // namespace mt_rrt

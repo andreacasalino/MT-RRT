@@ -9,6 +9,7 @@
 
 #include <MT-RRT/Connector.h>
 #include <MT-RRT/Limited.h>
+#include <MT-RRT/Problem.h>
 #include <MT-RRT/Sampler.h>
 #include <MT-RRT/Types.h>
 
@@ -17,20 +18,18 @@
 #include <vector>
 
 namespace mt_rrt {
-template <Connector C, Sampler S>
-class MultiThreadedPlanner : public ThreadsManager {
+template <IsProblem P> class MultiThreadedPlanner {
 public:
   /**
    * @brief number of threads assumed to be the maximum possible ones allowed by
    * the hosting machine
    */
-  MultiThreadedPlanner(Problem<C, S> problem)
+  MultiThreadedPlanner(P problem)
       : MultiThreadedPlanner{std::move(problem), max_threads_available()} {}
 
-  MultiThreadedPlanner(Problem<C, S> problem, Threads threads)
-      : threads_{threads} {
+  MultiThreadedPlanner(P problem, Threads threads) : threads_{threads} {
     auto &front = slots_.emplace_back();
-    front.problem = std::move(Problem);
+    front.problem = std::move(problem);
   }
 
   void setThreads(const Threads &threads_to_use) {
@@ -40,7 +39,7 @@ public:
   auto getThreads() const { return threads_; };
 
 protected:
-  template <typename P> void spawnWorkers(P work) {
+  template <typename Pred> void spawnWorkers(Pred work) {
     std::vector<std::jthread> extra_workers;
     for (std::uint16_t t = 1; t < threads_.get(); ++t) {
       extra_workers.emplace_back(
@@ -50,7 +49,7 @@ protected:
     work(0, fake, getSlot(0));
   }
 
-  Problem<C, S> &getSlot(std::size_t index) {
+  P &getSlot(std::size_t index) {
     auto &res = slots_[index];
     if (!res.has_value()) {
       auto &slot = slots_[index]->problem.emplace();
@@ -65,7 +64,7 @@ private:
   Threads threads_;
 
   struct alignas(CACHE_LINE_SIZE) ProblemSlot {
-    Problem<C, S> problem;
+    P problem;
   };
   std::vector<std::optional<ProblemSlot>> slots_;
 };
