@@ -50,7 +50,7 @@ public:
     }
   }
 
-  void dumpDiag(DiagnosticsInfo &recipient) {
+  void dumpDiag(DiagnosticsInfo<true> &recipient) {
     recipient.nodes.emplace_back(trees.first.extractNodes());
     recipient.nodes.emplace_back(trees.second.extractNodes());
     for (auto &&sol : this->materializeAllSolutions()) {

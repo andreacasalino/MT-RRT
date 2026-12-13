@@ -44,7 +44,7 @@ public:
     }
   }
 
-  void dumpDiag(DiagnosticsInfo &recipient) {
+  void dumpDiag(DiagnosticsInfo<true> &recipient) {
     recipient.nodes.emplace_back(tree.extractNodes());
     for (auto &&sol : this->materializeAllSolutions()) {
       recipient.all_solutions.emplace_back(std::move(sol));

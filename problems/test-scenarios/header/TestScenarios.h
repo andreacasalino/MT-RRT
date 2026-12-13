@@ -83,7 +83,7 @@ struct TestScenarioBase : public S {
   }
 
   std::optional<Solution> solution;
-  DiagnosticsInfo diag;
+  DiagnosticsInfo<true> diag;
 };
 
 bool is_a_collision_present(const trivial_problem::Checker &scenario,

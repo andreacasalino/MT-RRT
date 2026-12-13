@@ -14,10 +14,11 @@
 #include <chrono>
 #include <optional>
 #include <type_traits>
-#include <variant>
 
 namespace mt_rrt {
-struct DiagnosticsInfo {
+template <bool Diagnostics> struct DiagnosticsInfo {};
+
+template <> struct DiagnosticsInfo<true> {
   std::vector<Solution> all_solutions;
   std::vector<Nodes> nodes;
 };
@@ -44,7 +45,7 @@ template <bool Diagnostics> struct PlannerSolution {
    */
   std::optional<Solution> solution;
 
-  std::conditional<Diagnostics, DiagnosticsInfo, std::monostate> diagnostics;
+  DiagnosticsInfo<Diagnostics> diagnostics;
 };
 
 /**

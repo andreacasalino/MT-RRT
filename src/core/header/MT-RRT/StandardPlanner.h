@@ -8,6 +8,7 @@
 #pragma once
 
 #include <MT-RRT/Connector.h>
+#include <MT-RRT/Extender.hxx>
 #include <MT-RRT/ExtenderBidir.h>
 #include <MT-RRT/ExtenderSingle.h>
 #include <MT-RRT/Planner.h>
@@ -21,8 +22,8 @@ namespace mt_rrt {
  * RRT" of the documentation.
  */
 template <IsProblem P> class StandardPlanner {
-  using ExtenderSingle = ExtenderSingle<P, TreeBase>;
-  using ExtenderBidirectional = ExtenderBidirectional<P, TreeBase>;
+  using TheExtenderSingle = ExtenderSingle<P, TreeBase>;
+  using TheExtenderBidirectional = ExtenderBidirectional<P, TreeBase>;
 
 public:
   StandardPlanner(P problem) : problem_{std::move(problem)} {}
@@ -39,11 +40,11 @@ public:
     switch (parameters.strategy) {
     case ExpansionStrategy::Single:
     case ExpansionStrategy::Star:
-      solve_(ExtenderSingle{problem_, parameters, end, TreeBase{start}});
+      solve_(TheExtenderSingle{problem_, parameters, end, TreeBase{start}});
       break;
     case ExpansionStrategy::Bidir:
-      solve_(ExtenderBidirectional{problem_, parameters, TreeBase{start},
-                                   TreeBase{end}});
+      solve_(TheExtenderBidirectional{problem_, parameters, TreeBase{start},
+                                      TreeBase{end}});
       break;
     }
   }
