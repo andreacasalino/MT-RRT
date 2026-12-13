@@ -33,10 +33,10 @@ template <> struct ExtenderSelction<ExpansionStrategy::Bidir> {
 };
 
 template <typename S, ExpansionStrategy strategy>
-struct ExtendTestBase : public TestScenarioBase<S, strategy> {
+struct ExtendTestBase : public trivial_problem::TestScenarioBase<S, strategy> {
   using extender_type = typename ExtenderSelction<strategy>::extender_type;
 
-  ExtendTestBase() : TestScenarioBase<S, strategy>{} {
+  ExtendTestBase() : trivial_problem::TestScenarioBase<S, strategy>{} {
     if constexpr (std::is_same_v<extender_type,
                                  ExtenderSingle<trivial_problem::TrivialProblem,
                                                 TreeBase>>) {

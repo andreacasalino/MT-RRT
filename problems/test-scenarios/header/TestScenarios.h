@@ -42,6 +42,8 @@ struct ClutteredScenario : Scenario {
 
 template <typename S, ExpansionStrategy strategy>
 struct TestScenarioBase : public S {
+  TestScenarioBase() : S{strategy} {}
+
   ~TestScenarioBase() {
     LogResult recipient;
 
