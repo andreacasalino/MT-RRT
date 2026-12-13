@@ -1,7 +1,6 @@
 #include <gtest/gtest.h>
 
 #include <MT-RRT/StandardPlanner.h>
-#include <MT-RRT/TreeBase.h>
 
 #include <TestScenarios.h>
 
