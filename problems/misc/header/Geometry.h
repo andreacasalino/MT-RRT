@@ -57,6 +57,8 @@ struct PointAllocated : private std::array<float, 2>, Point {
     return PointAllocated{o.data()[0], o.data()[1]};
   }
 
+  const std::array<float, 2> &asArray() const { return *this; }
+
   PointAllocated(const PointAllocated &o) : PointAllocated{clone(o)} {}
   PointAllocated &operator=(const PointAllocated &o) {
     auto *data = this->std::array<float, 2>::data();

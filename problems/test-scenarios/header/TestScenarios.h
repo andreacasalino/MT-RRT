@@ -19,25 +19,25 @@ struct Scenario {
 };
 
 struct EmptyScenario : Scenario {
-  EmptyScenario();
+  EmptyScenario(ExpansionStrategy strategy);
 
   Solution optimal;
 };
 
 struct NoSolutionScenario : Scenario {
-  NoSolutionScenario();
+  NoSolutionScenario(ExpansionStrategy strategy);
 };
 
 struct SmallObstacleScenario : Scenario {
-  SmallObstacleScenario();
+  SmallObstacleScenario(ExpansionStrategy strategy);
 
-  std::array<Solution, 2> optimal;
+  std::vector<Solution> optimal;
 };
 
 struct ClutteredScenario : Scenario {
-  ClutteredScenario();
+  ClutteredScenario(ExpansionStrategy strategy);
 
-  std::vector<Solution> optimal;
+  Solution optimal;
 };
 
 template <typename S, ExpansionStrategy strategy>
