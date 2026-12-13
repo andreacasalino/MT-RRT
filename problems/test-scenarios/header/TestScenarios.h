@@ -19,7 +19,7 @@ struct ScenarioData {
   geom::PointAllocated start;
   geom::PointAllocated end;
 
-  static ScenarioData make(Kind kind);
+  static ScenarioData make(Kind kind, ExpansionStrategy strategy);
 };
 
 template <Kind kind, ExpansionStrategy strategy> struct Scenario {};
@@ -67,7 +67,27 @@ struct TestScenarioBase : public Scenario<kind, strategy> {
     Logger::get().add_test_result(recipient.get());
   }
 
-  Solution solution;
+  bool check_optimality(TestScenarioBase<kind, strategy> &test, float toll) {
+    if constexpr (requires { this->optimal; }) {
+      const auto &ref = this->optimal;
+      using T = decltype(ref);
+
+      if constexpr (std::is_array_v<T, const Solution &>) {
+        return geom::curve_similarity(*this->solution, this->optimal) < toll;
+      } else {
+        return std::any_of(this->optimal.begin(), this->optimal.end(),
+                           [&](const auto &candidate) {
+                             return geom::curve_similarity(*this->solution, ,
+                                                           candidate) <= toll;
+                           });
+      }
+
+    } else {
+      return !solution.has_value();
+    }
+  }
+
+  std::optional<Solution> solution;
   DiagnosticsInfo diag;
 };
 
@@ -79,7 +99,4 @@ bool check_solutions(const trivial_problem::Checker &scenario,
                      const geom::Point &start, const geom::Point &end);
 
 bool check_loopy_connections(const Nodes &tree);
-
-template <Kind kind, ExpansionStrategy strategy>
-bool check_optimality(TestScenarioBase<kind, strategy> &test);
 } // namespace mt_rrt::trivial_problem

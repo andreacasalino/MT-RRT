@@ -138,7 +138,7 @@ make_scenario_data(Kind kind, ExpansionStrategy strategy) {
 }
 } // namespace
 
-ExtendProblem make_scenario(Kind kind, ExpansionStrategy strategy) {
+ScenarioData ScenarioData::make(Kind kind, ExpansionStrategy strategy) {
   auto &&[boxes, steers, params, start, end] =
       make_scenario_data(kind, strategy);
 
@@ -146,6 +146,7 @@ ExtendProblem make_scenario(Kind kind, ExpansionStrategy strategy) {
           end};
 }
 
+namespace {
 Solution solution_from_points(std::vector<std::array<float, 2>> points) {
   Solution res{points.front()};
   for (std::size_t k = 1; k < points.size(); ++k) {
@@ -154,4 +155,5 @@ Solution solution_from_points(std::vector<std::array<float, 2>> points) {
   }
   return res;
 }
+} // namespace
 } // namespace mt_rrt::trivial_problem
