@@ -5,7 +5,7 @@
  * report any bug to andrecasa91@gmail.com.
  **/
 
-#include <MT-RRT/Types.h>
+#include <MT-RRT/Threads.h>
 
 #include <thread>
 
