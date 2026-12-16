@@ -40,9 +40,9 @@ struct ClutteredScenario : Scenario {
   Solution optimal;
 };
 
-template <typename S, ExpansionStrategy strategy>
-struct TestScenarioBase : public S {
-  TestScenarioBase() : S{strategy} {}
+template <typename scenario, ExpansionStrategy strategy>
+struct TestScenarioBase : public scenario {
+  TestScenarioBase() : scenario{strategy} {}
 
   ~TestScenarioBase() {
     LogResult recipient;
