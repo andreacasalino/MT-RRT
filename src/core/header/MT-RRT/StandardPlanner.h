@@ -16,17 +16,14 @@
 #include <MT-RRT/Sampler.h>
 #include <MT-RRT/TreeBase.h>
 
-namespace mt_rrt {
+namespace mt_rrt::standard {
 /**
  * @brief the classical mon-thread solver described in Section "Background on
  * RRT" of the documentation.
  */
-template <IsProblem P> class StandardPlanner {
-  using TheExtenderSingle = ExtenderSingle<P, TreeBase>;
-  using TheExtenderBidirectional = ExtenderBidirectional<P, TreeBase>;
-
+template <IsProblem P> class Planner {
 public:
-  StandardPlanner(P problem) : problem_{std::move(problem)} {}
+  Planner(P problem) : problem_{std::move(problem)} {}
 
   template <bool Diagnostics>
   void solve(PlannerSolution<Diagnostics> &recipient,
@@ -40,11 +37,12 @@ public:
     switch (parameters.strategy) {
     case ExpansionStrategy::Single:
     case ExpansionStrategy::Star:
-      solve_(TheExtenderSingle{problem_, parameters, end, TreeBase{start}});
+      solve_(ExtenderSingle<P, TreeBase>{problem_, parameters, end,
+                                         TreeBase{start}});
       break;
     case ExpansionStrategy::Bidir:
-      solve_(TheExtenderBidirectional{problem_, parameters, TreeBase{start},
-                                      TreeBase{end}});
+      solve_(ExtenderBidirectional<P, TreeBase>{
+          problem_, parameters, TreeBase{start}, TreeBase{end}});
       break;
     }
   }
@@ -52,4 +50,4 @@ public:
 protected:
   P problem_;
 };
-} // namespace mt_rrt
+} // namespace mt_rrt::standard

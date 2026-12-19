@@ -9,7 +9,8 @@ TEST(StandardPlannerTest, check_standard_planner) {
   trivial_problem::TestScenarioBase<trivial_problem::ClutteredScenario,
                                     ExpansionStrategy::Bidir>
       scenario;
-  StandardPlanner planner{std::move(scenario.problem)};
+  standard::Planner<trivial_problem::TrivialProblem> planner{
+      std::move(scenario.problem)};
 
   PlannerSolution<true> solution;
   planner.solve(solution, scenario.parameters, scenario.start.asView(),
