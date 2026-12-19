@@ -43,9 +43,9 @@ struct ExtendTestBase : public trivial_problem::TestScenarioBase<S, strategy> {
       extender.emplace(this->problem, this->parameters, this->end.asView(),
                        TreeBase{this->start.asView()});
     } else {
-      extender.emplace(this->data.problem, this->data.paremeters,
-                       TreeBase{this->data.start.asView()},
-                       TreeBase{this->data.end.asView()});
+      extender.emplace(this->problem, this->parameters,
+                       TreeBase{this->start.asView()},
+                       TreeBase{this->end.asView()});
     }
   }
 

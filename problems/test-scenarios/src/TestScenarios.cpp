@@ -38,9 +38,9 @@ bool is_same(std::span<const float> a, std::span<const float> b) {
 }
 } // namespace
 
-bool check_solutions(const trivial_problem::Checker &scenario,
-                     const std::vector<Solution> &solutions,
-                     const geom::Point &start, const geom::Point &end) {
+bool check_all_solutions(const trivial_problem::Checker &scenario,
+                         const std::vector<Solution> &solutions,
+                         const geom::Point &start, const geom::Point &end) {
   for (const auto &sol : solutions) {
     std::size_t sol_size = sol.len();
     if ((sol_size < 2) || !is_same(sol.at(0), start.data()) ||

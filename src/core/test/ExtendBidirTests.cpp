@@ -15,9 +15,9 @@ TEST(ExtendBidirTest, nodes_deterministically_steered_only_once) {
   ASSERT_EQ(the_test.diag.all_solutions.size(), 1);
 
   bool solutions_ok =
-      check_solutions(the_test.problem.connector->getChecker(),
-                      the_test.extender->materializeAllSolutions(),
-                      the_test.start, the_test.end);
+      check_all_solutions(the_test.problem.connector->getChecker(),
+                          the_test.extender->materializeAllSolutions(),
+                          the_test.start, the_test.end);
   ASSERT_TRUE(solutions_ok);
 }
 

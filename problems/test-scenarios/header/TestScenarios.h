@@ -40,6 +40,15 @@ struct ClutteredScenario : Scenario {
   Solution optimal;
 };
 
+bool is_a_collision_present(const trivial_problem::Checker &scenario,
+                            const Solution &sequence);
+
+bool check_all_solutions(const trivial_problem::Checker &scenario,
+                         const std::vector<Solution> &solutions,
+                         const geom::Point &start, const geom::Point &end);
+
+bool check_loopy_connections(const Nodes &tree);
+
 template <typename scenario, ExpansionStrategy strategy>
 struct TestScenarioBase : public scenario {
   TestScenarioBase() : scenario{strategy} {}
@@ -68,8 +77,8 @@ struct TestScenarioBase : public scenario {
         return false;
       }
 
-      if (!check_solutions(this->problem.getChecker(), diag.all_solutions,
-                           this->start, this->end)) {
+      if (!check_all_solutions(this->problem.connector->getChecker(),
+                               diag.all_solutions, this->start, this->end)) {
         return false;
       }
 
@@ -89,7 +98,7 @@ struct TestScenarioBase : public scenario {
 
 private:
   template <typename O> bool check_optimality(const O &optimal) {
-    if constexpr (std::is_same_v<O, const Solution &>) {
+    if constexpr (std::is_same_v<O, Solution>) {
       return geom::curve_similarity(*this->solution, optimal) <
              optimality_check_toll;
     } else {
@@ -101,13 +110,4 @@ private:
     }
   }
 };
-
-bool is_a_collision_present(const trivial_problem::Checker &scenario,
-                            const Solution &sequence);
-
-bool check_solutions(const trivial_problem::Checker &scenario,
-                     const std::vector<Solution> &solutions,
-                     const geom::Point &start, const geom::Point &end);
-
-bool check_loopy_connections(const Nodes &tree);
 } // namespace mt_rrt::trivial_problem
