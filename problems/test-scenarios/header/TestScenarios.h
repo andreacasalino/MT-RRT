@@ -62,25 +62,22 @@ struct TestScenarioBase : public scenario {
     Logger::get().add_test_result(recipient.get());
   }
 
-  [[nodiscard]] bool check_solution(float toll = 0.2f) {
+  [[nodiscard]] bool check_solutions() {
     if constexpr (requires { this->optimal; }) {
       if (!this->solution.has_value()) {
         return false;
       }
 
-      const auto &ref = this->optimal;
-      using T = decltype(ref);
-
-      if constexpr (std::is_same_v<T, const Solution &>) {
-        return geom::curve_similarity(*this->solution, this->optimal) < toll;
-      } else {
-        return std::any_of(this->optimal.begin(), this->optimal.end(),
-                           [&](const auto &candidate) {
-                             return geom::curve_similarity(*this->solution,
-                                                           candidate) <= toll;
-                           });
+      if (!check_solutions(this->problem.getChecker(), diag.all_solutions,
+                           this->start, this->end)) {
+        return false;
       }
 
+      if constexpr (requires { this->optimal; }) {
+        return check_optimality(this->optimal);
+      } else {
+        return true;
+      }
     } else {
       return !solution.has_value();
     }
@@ -88,6 +85,21 @@ struct TestScenarioBase : public scenario {
 
   std::optional<Solution> solution;
   DiagnosticsInfo<true> diag;
+  float optimality_check_toll{0.2f};
+
+private:
+  template <typename O> bool check_optimality(const O &optimal) {
+    if constexpr (std::is_same_v<O, const Solution &>) {
+      return geom::curve_similarity(*this->solution, optimal) <
+             optimality_check_toll;
+    } else {
+      return std::any_of(
+          optimal.begin(), optimal.end(), [&](const auto &candidate) {
+            return geom::curve_similarity(*this->solution, candidate) <=
+                   optimality_check_toll;
+          });
+    }
+  }
 };
 
 bool is_a_collision_present(const trivial_problem::Checker &scenario,

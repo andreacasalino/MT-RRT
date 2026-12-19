@@ -1,69 +1,50 @@
-// #include <gtest/gtest.h>
+#include <gtest/gtest.h>
 
-// #include <MT-RRT/TreeBase.h>
+#include <MT-RRT/TreeBase.h>
 
-// #include "ExtendTestBase.h"
+#include "ExtendTestBase.h"
 
-// namespace mt_rrt::testing {
-// using TheExtender =
-//     ExtenderSingle<trivial_problem::Connector, HyperBox, TreeBase>;
+namespace mt_rrt::testing {
+TEST(ExtendSingleTest, nodes_deterministically_steered_only_once) {
+  ExtendTestBase<trivial_problem::EmptyScenario, ExpansionStrategy::Single>
+      the_test;
+  the_test.parameters.determinism.set(1.f);
 
-// TEST(ExtendSingleTest, nodes_deterministically_steered_only_once) {
-//   ExtendTestBase<TheExtender, ExpansionStrategy::Single> base;
-//   auto &[problem, parameters, start, end] =
-//       base.init(trivial_problem::Kind::Empty);
-//   parameters.determinism.set(1.f);
-//   base.extender.emplace(problem, parameters, end.asView(), start.asView());
+  the_test.solve();
 
-//   extend_many(*base.extender);
+  ASSERT_EQ(the_test.diag.all_solutions.size(), 1);
 
-//   ASSERT_EQ(base.extender->getSolutions().size(), 1);
+  bool solutions_ok =
+      check_solutions(the_test.problem.connector->getChecker(),
+                      the_test.extender->materializeAllSolutions(),
+                      the_test.start, the_test.end);
+  ASSERT_TRUE(solutions_ok);
+}
 
-//   bool solutions_ok =
-//       check_solutions(problem.connector->getChecker(),
-//                       base.extender->materializeAllSolutions(), start, end);
-//   ASSERT_TRUE(solutions_ok);
-// }
+TEST(ExtendSingleTest, only_random) {
+  ExtendTestBase<trivial_problem::EmptyScenario, ExpansionStrategy::Single>
+      the_test;
+  the_test.parameters.determinism.set(0.f);
 
-// TEST(ExtendSingleTest, only_random) {
-//   ExtendTestBase<TheExtender, ExpansionStrategy::Single> base;
-//   auto &[problem, parameters, start, end] =
-//       base.init(trivial_problem::Kind::Empty);
-//   parameters.determinism.set(0.f);
-//   base.extender.emplace(problem, parameters, end.asView(), start.asView());
+  the_test.solve();
 
-//   extend_many(*base.extender);
+  ASSERT_TRUE(the_test.diag.all_solutions.empty());
+}
 
-//   ASSERT_TRUE(base.extender->getSolutions().empty());
-// }
+template <typename S> struct ExtendSingleTest : ::testing::Test {};
 
-// struct ExtendSingleTestFixture
-//     : ::testing::TestWithParam<trivial_problem::Kind> {};
+using ExtendSingleTestTypes = ::testing::Types<
+    trivial_problem::EmptyScenario, trivial_problem::NoSolutionScenario,
+    trivial_problem::SmallObstacleScenario, trivial_problem::ClutteredScenario>;
 
-// TEST_P(ExtendSingleTestFixture, search) {
-//   ExtendTestBase<TheExtender, ExpansionStrategy::Single> base;
-//   auto &[problem, parameters, start, end] = base.init(GetParam());
-//   base.extender.emplace(problem, parameters, end.asView(), start.asView());
+TYPED_TEST_SUITE(ExtendSingleTest, ExtendSingleTestTypes);
 
-//   extend_many(*base.extender);
+TYPED_TEST(ExtendSingleTest, search) {
+  ExtendTestBase<trivial_problem::EmptyScenario, ExpansionStrategy::Single>
+      the_test;
 
-//   if (GetParam() == trivial_problem::Kind::NoSolution) {
-//     ASSERT_TRUE(base.extender->getSolutions().empty());
-//   } else {
-//     ASSERT_FALSE(base.extender->getSolutions().empty());
+  the_test.solve();
 
-//     bool solutions_ok =
-//         check_solutions(problem.connector->getChecker(),
-//                         base.extender->materializeAllSolutions(), start,
-//                         end);
-//     ASSERT_TRUE(solutions_ok);
-//   }
-// }
-
-// INSTANTIATE_TEST_CASE_P(ExtendSingleTest, ExtendSingleTestFixture,
-//                         ::testing::Values(trivial_problem::Kind::Empty,
-//                                           trivial_problem::Kind::NoSolution,
-//                                           trivial_problem::Kind::SmallObstacle,
-//                                           trivial_problem::Kind::Cluttered));
-
-// } // namespace mt_rrt::testing
+  ASSERT_TRUE(the_test.check_solutions());
+}
+} // namespace mt_rrt::testing

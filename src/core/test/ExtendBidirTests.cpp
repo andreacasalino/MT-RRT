@@ -1,62 +1,50 @@
-// #include <gtest/gtest.h>
+#include <gtest/gtest.h>
 
-// #include <MT-RRT/TreeBase.h>
+#include <MT-RRT/TreeBase.h>
 
-// #include "ExtendTestBase.h"
+#include "ExtendTestBase.h"
 
-// namespace mt_rrt::testing {
-// using TheExtender =
-//     ExtenderBidirectional<trivial_problem::Connector, HyperBox, TreeBase>;
+namespace mt_rrt::testing {
+TEST(ExtendBidirTest, nodes_deterministically_steered_only_once) {
+  ExtendTestBase<trivial_problem::EmptyScenario, ExpansionStrategy::Bidir>
+      the_test;
+  the_test.parameters.determinism.set(1.f);
 
-// TEST(ExtendBidirTest, nodes_deterministically_steered_only_once) {
-//   ExtendTestBase<TheExtender, ExpansionStrategy::Bidir> base;
-//   auto &[problem, parameters, start, end] =
-//       base.init(trivial_problem::Kind::Empty);
-//   parameters.determinism.set(1.f);
-//   parameters.best_effort = true;
-//   base.extender.emplace(problem, parameters, start.asView(), end.asView());
+  the_test.solve();
 
-//   extend_many(*base.extender);
+  ASSERT_EQ(the_test.diag.all_solutions.size(), 1);
 
-//   ASSERT_EQ(base.extender->getSolutions().size(), 1);
+  bool solutions_ok =
+      check_solutions(the_test.problem.connector->getChecker(),
+                      the_test.extender->materializeAllSolutions(),
+                      the_test.start, the_test.end);
+  ASSERT_TRUE(solutions_ok);
+}
 
-//   bool solutions_ok =
-//       check_solutions(problem.connector->getChecker(),
-//                       base.extender->materializeAllSolutions(), start, end);
-//   ASSERT_TRUE(solutions_ok);
-// }
+TEST(ExtendBidirTest, only_random) {
+  ExtendTestBase<trivial_problem::EmptyScenario, ExpansionStrategy::Bidir>
+      the_test;
+  the_test.parameters.determinism.set(0.f);
 
-// struct ExtendBidirTestFixture
-//     : ::testing::TestWithParam<trivial_problem::Kind> {};
+  the_test.solve();
 
-// TEST_P(ExtendBidirTestFixture, search) {
-//   ExtendTestBase<TheExtender, ExpansionStrategy::Bidir> base;
-//   auto &[problem, parameters, start, end] = base.init(GetParam());
-//   if (GetParam() == trivial_problem::Kind::SmallObstacle) {
-//     parameters.iterations.set(500);
-//   } else {
-//     parameters.iterations.set(100);
-//   }
-//   base.extender.emplace(problem, parameters, start.asView(), end.asView());
+  ASSERT_TRUE(the_test.diag.all_solutions.empty());
+}
 
-//   extend_many(*base.extender);
+template <typename S> struct ExtendBidirTest : ::testing::Test {};
 
-//   if (GetParam() == trivial_problem::Kind::NoSolution) {
-//     ASSERT_TRUE(base.extender->getSolutions().empty());
-//   } else {
-//     ASSERT_FALSE(base.extender->getSolutions().empty());
+using ExtendBidirTestTypes = ::testing::Types<
+    trivial_problem::EmptyScenario, trivial_problem::NoSolutionScenario,
+    trivial_problem::SmallObstacleScenario, trivial_problem::ClutteredScenario>;
 
-//     bool solutions_ok =
-//         check_solutions(problem.connector->getChecker(),
-//                         base.extender->materializeAllSolutions(), start,
-//                         end);
-//     ASSERT_TRUE(solutions_ok);
-//   }
-// }
+TYPED_TEST_SUITE(ExtendBidirTest, ExtendBidirTestTypes);
 
-// INSTANTIATE_TEST_CASE_P(ExtendBidirTest, ExtendBidirTestFixture,
-//                         ::testing::Values(trivial_problem::Kind::Empty,
-//                                           trivial_problem::Kind::NoSolution,
-//                                           trivial_problem::Kind::SmallObstacle,
-//                                           trivial_problem::Kind::Cluttered));
-// } // namespace mt_rrt::testing
+TYPED_TEST(ExtendBidirTest, search) {
+  ExtendTestBase<trivial_problem::EmptyScenario, ExpansionStrategy::Bidir>
+      the_test;
+
+  the_test.solve();
+
+  ASSERT_TRUE(the_test.check_solutions());
+}
+} // namespace mt_rrt::testing
