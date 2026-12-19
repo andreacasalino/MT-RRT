@@ -82,7 +82,7 @@ Solution solution_from_points(std::vector<std::array<float, 2>> points) {
 
 Scenario make_empty_scenario(ExpansionStrategy strategy) {
   ProblemParameters pars{Iterations{1500}, Determinism{0.15f}, strategy, false};
-  return {TrivialProblem{0, geom::Boxes{}, SteerIterations{3}}, pars,
+  return {make_problem(0, geom::Boxes{}, SteerIterations{3}), pars,
           all_equals(-1.f), all_equals(1.f)};
 }
 } // namespace
@@ -100,7 +100,7 @@ Scenario make_no_solution_scenario(ExpansionStrategy strategy) {
   ProblemParameters pars{Iterations{1500}, Determinism{0.15f}, strategy, false};
   geom::Boxes boxes{geom::Box{obstacle_min_corner, obstacle_max_corner}};
 
-  return {TrivialProblem{0, std::move(boxes), SteerIterations{3}}, pars,
+  return {make_problem(0, std::move(boxes), SteerIterations{3}), pars,
           all_equals(-1.f), all_equals(1.f)};
 }
 } // namespace
@@ -113,7 +113,7 @@ Scenario make_small_obstacle_scenario(ExpansionStrategy strategy) {
   ProblemParameters pars{Iterations{1500}, Determinism{0.15f}, strategy, false};
   geom::Boxes boxes{geom::Box{all_equals(-0.8f), all_equals(0.8f)}};
 
-  return {TrivialProblem{0, std::move(boxes), SteerIterations{3}}, pars,
+  return {make_problem(0, std::move(boxes), SteerIterations{3}), pars,
           all_equals(-1.f), all_equals(1.f)};
 }
 } // namespace
@@ -140,7 +140,7 @@ Scenario make_cluttered_scenario(ExpansionStrategy strategy) {
   boxes.emplace_back(geom::Box{geom::PointAllocated{2.f / 3.f, 0},
                                geom::PointAllocated{1.f, 1.f / 3.f}});
 
-  return {TrivialProblem{0, std::move(boxes), SteerIterations{3}}, pars,
+  return {make_problem(0, std::move(boxes), SteerIterations{3}), pars,
           all_equals(-1.f), all_equals(1.f)};
 }
 } // namespace
