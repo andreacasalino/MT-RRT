@@ -3,13 +3,9 @@ import os
 
 class Paths:
     GEN_PATH = os.path.dirname(__file__)
-    SRC_PATH = os.path.abspath(os.path.join(GEN_PATH, ".."))
 
     def gen_path(filename):
         return os.path.join(Paths.GEN_PATH, filename)
-    
-    def src_path(filename):
-        return os.path.join(Paths.SRC_PATH, filename)
 
 class Content:
     def __init__(self, filename):
@@ -30,23 +26,26 @@ def dot_product(it_a, it_b):
         for b in it_b:
             yield (a, b)
 
-def test_cases():
+def planner_test_cases(planner, content):
+    for (scenario, startegy) in dot_product(content["scenarios"], content["strategies"]):
+        yield Content("TestSection.ipp") \
+        .replace("THE_PLANNER", planner) \
+        .replace("THE_SCENARIO", scenario) \
+        .replace("THE_STRATEGY", startegy).content
+
+def gen_planner_test(planner, content):
+    sections = '\n'.join(planner_test_cases(planner, content))
+
+    Content("MultiThreadedPlannersTest.ipp") \
+    .replace("THE_TESTS", sections) \
+    .print(Paths.gen_path(f"{planner}Test.cpp"))
+
+def main():
     with open(Paths.gen_path("recipe.json"), "r", encoding="utf-8") as file:
         data = json.load(file)
 
     for planner, cases in data.items():
-        for (scenario, startegy) in dot_product(cases["scenarios"], cases["strategies"]):
-            yield Content("TestSection.ipp") \
-            .replace("THE_PLANNER", planner) \
-            .replace("THE_SCENARIO", scenario) \
-            .replace("THE_STRATEGY", startegy).content
-
-def main():
-    sections = '\n'.join(test_cases())
-
-    Content("MultiThreadedPlannersTest.ipp") \
-    .replace("THE_TESTS", sections) \
-    .print(Paths.src_path("MultiThreadedPlannersTest.cpp"))
+        gen_planner_test(planner, cases)
 
 if __name__ == '__main__':
     main()
