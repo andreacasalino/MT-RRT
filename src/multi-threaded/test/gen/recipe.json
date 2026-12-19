@@ -1,0 +1,15 @@
+{
+    "EmbarassinglyParallelPlanner": {
+        "scenarios": [
+            "EmptyScenario",
+            "NoSolutionScenario",
+            "SmallObstacleScenario",
+            "ClutteredScenario"
+        ],
+        "strategies": [
+            "Single",
+            "Bidir",
+            "Star"
+        ]
+    }
+}
