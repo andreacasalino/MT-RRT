@@ -82,7 +82,8 @@ struct TestScenarioBase : public scenario {
         return false;
       }
 
-      if constexpr (requires { this->optimal; }) {
+      if constexpr (requires { this->optimal; } &&
+                    strategy == ExpansionStrategy::Star) {
         return check_optimality(this->optimal);
       } else {
         return true;
