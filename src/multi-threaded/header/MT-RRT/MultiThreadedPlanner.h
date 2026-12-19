@@ -30,9 +30,7 @@ public:
     front->problem = std::move(problem);
   }
 
-  void setThreads(const Threads &threads_to_use) {
-    threads_.set(threads_to_use);
-  }
+  void setThreads(const Threads &threads_to_use) { threads_ = threads_to_use; }
 
   auto getThreads() const { return threads_; };
 
@@ -48,16 +46,12 @@ protected:
   }
 
   P &getSlot(std::size_t index) {
-    while (slots_.size() <= index) {
-      slots_.emplace_back().problem = ;
+    slots_.resize(index);
+    auto &slot = slots_[index];
+    if (!slot.problem.has_value()) {
+      slot.emplace(*slots_.front().problem);
     }
-    if (!res.has_value()) {
-      auto &slot = slots_[index]->problem.emplace();
-      slot.connector = slots_.begin()->connector->copy();
-      slot.sampler = slots_.begin()->sampler->copy();
-      slot.gamma = slots_.begin()->gamma;
-    }
-    return slots_[index]->problem;
+    return *slot.problem;
   }
 
 private:
@@ -65,6 +59,10 @@ private:
 
   struct alignas(CACHE_LINE_SIZE) ProblemSlot {
     std::optional<P> problem;
+
+    void emplace(const P &o) {
+      problem.emplace(P{o.connector.copy(), o.sampler.copy(), o.gamma});
+    }
   };
   std::vector<ProblemSlot> slots_;
 };
