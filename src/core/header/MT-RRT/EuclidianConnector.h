@@ -37,12 +37,13 @@ concept IsConstraintsChecker =
 
 template <IsConstraintsChecker ConstraintsChecker>
 class EuclidianConnector
-    : public Copiable<EuclidianConnector<ConstraintsChecker>>,
-      public SimmetricProblemTag {
+    : public Copiable<EuclidianConnector<ConstraintsChecker>> {
 public:
   EuclidianConnector(std::unique_ptr<ConstraintsChecker> checker,
                      Positive quantized_advancement, SteerIterations steers)
       : data_{quantized_advancement, steers, std::move(checker)} {}
+
+  static constexpr bool symmetric_flag = true;
 
   // euclidean distance in the state space
   Positive minCost2Go(std::span<const float> start,

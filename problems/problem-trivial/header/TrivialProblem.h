@@ -43,14 +43,12 @@ static const inline Positive STEER_DEGREE =
 
 std::unique_ptr<Checker> make_checker(geom::Boxes obstacles);
 
+using TrivialProblem = Problem<Connector, HyperBox>;
+
 // Universe is a (-1 , -1) x (1 , 1) box, with steer radius
 // equal to 0.05
-class TrivialProblem : public Problem<Connector, HyperBox>,
-                       public SimmetricProblemTag {
-public:
-  TrivialProblem(const std::optional<Seed> &seed, geom::Boxes obstacles,
-                 SteerIterations steers);
-};
+TrivialProblem make_problem(const std::optional<Seed> &seed,
+                            geom::Boxes obstacles, SteerIterations steers);
 } // namespace trivial_problem
 
 void to_json(LogResult &j, const geom::Boxes &subject);

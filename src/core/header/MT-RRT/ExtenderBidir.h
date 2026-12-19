@@ -32,7 +32,8 @@ public:
       : Extender<P, ExtenderBidirectionalSolution>{prblm, parameters},
         trees{std::make_pair(std::move(first), std::move(second))},
         master_{&trees.first}, slave_{&trees.second} {
-    if constexpr (!std::is_base_of_v<SimmetricProblemTag, P>) {
+    using C = typename P::connector_type;
+    if constexpr (!C::symmetry_flag) {
       throw Error{"Bidirectional strategies are not allowed for non simmetric "
                   "problem"};
     }
