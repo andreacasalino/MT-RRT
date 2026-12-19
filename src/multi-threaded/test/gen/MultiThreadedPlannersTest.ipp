@@ -2,7 +2,7 @@
 
 #include <TestScenarios.h>
 
-#include "MultiThreadedPlannerTestBase.h"
+#include "../MultiThreadedPlannerTestBase.h"
 
 namespace mt_rrt::testing {
 $THE_TESTS
