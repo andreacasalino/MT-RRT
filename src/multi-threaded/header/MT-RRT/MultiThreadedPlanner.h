@@ -26,8 +26,7 @@ public:
       : MultiThreadedPlanner{std::move(problem), max_threads_available()} {}
 
   MultiThreadedPlanner(P problem, Threads threads) : threads_{threads} {
-    auto &front = slots_.emplace_back();
-    front->problem = std::move(problem);
+    slots_.emplace_back().emplace(std::move(problem));
   }
 
   void setThreads(const Threads &threads_to_use) { threads_ = threads_to_use; }
@@ -61,7 +60,7 @@ private:
     std::optional<P> problem;
 
     void emplace(const P &o) {
-      problem.emplace(P{o.connector.copy(), o.sampler.copy(), o.gamma});
+      problem.emplace(P{o.connector->copy(), o.sampler->copy(), o.gamma});
     }
   };
   std::vector<ProblemSlot> slots_;
