@@ -146,13 +146,16 @@ def generateTargetContent(target: CMakeFile):
         'depends':genDependencies,
         'definitions':genDefinitions,
         'flags':genFlags,
-        'show':genShowCmd
+        'show':genShowCmd,
     }
 
     for k, v in target.info.context.items():               
         if not k in GRAMMAR:
             continue
         GRAMMAR[k](target, v)
+
+    if 'gen' in target.info.context:
+        target.decorators.append((f"{target.info.context['gen']}", ""))
 
     if 'condition' in target.info.context:
         target.addCondition(' OR '.join(target.info.context['condition']))

@@ -4,6 +4,7 @@
             "${PREFIX}test-scenarios"
         ]
     },
+    "gen": "include(${CMAKE_CURRENT_SOURCE_DIR}/gen/Gen.cmake)",
     "show": [
         {
             "name": "show_embarassingly_parallel",
