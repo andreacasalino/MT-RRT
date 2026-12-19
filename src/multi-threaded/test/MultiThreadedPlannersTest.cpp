@@ -29,8 +29,6 @@ TEST(EmbarassinglyParallelPlannerTest, single_empty) {
   planner.solve(solution, scenario.parameters, scenario.start.asView(),
                 scenario.end.asView());
 
-  EXPECT_TRUE(solution.solution.has_value());
-  EXPECT_FALSE(solution.diagnostics.all_solutions.empty());
-  EXPECT_FALSE(solution.diagnostics.nodes.empty());
+  EXPECT_TRUE(scenario.check_solution());
 }
 } // namespace mt_rrt::testing

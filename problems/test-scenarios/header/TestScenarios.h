@@ -62,8 +62,12 @@ struct TestScenarioBase : public scenario {
     Logger::get().add_test_result(recipient.get());
   }
 
-  bool check_optimality(float toll) {
+  [[nodiscard]] bool check_solution(float toll = 0.2f) {
     if constexpr (requires { this->optimal; }) {
+      if (!this->solution.has_value()) {
+        return false;
+      }
+
       const auto &ref = this->optimal;
       using T = decltype(ref);
 
