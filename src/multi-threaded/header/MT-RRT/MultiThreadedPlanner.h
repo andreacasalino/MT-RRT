@@ -9,7 +9,7 @@
 
 #include <MT-RRT/Limited.h>
 #include <MT-RRT/Problem.h>
-#include <MT-RRT/Types.h>
+#include <MT-RRT/Threads.h>
 
 #include <optional>
 #include <thread>
@@ -27,11 +27,11 @@ public:
 
   MultiThreadedPlanner(P problem, Threads threads) : threads_{threads} {
     auto &front = slots_.emplace_back();
-    front.problem = std::move(problem);
+    front->problem = std::move(problem);
   }
 
   void setThreads(const Threads &threads_to_use) {
-    slots_.resize(threads_to_use);
+    threads_.set(threads_to_use);
   }
 
   auto getThreads() const { return threads_; };
@@ -48,7 +48,9 @@ protected:
   }
 
   P &getSlot(std::size_t index) {
-    auto &res = slots_[index];
+    while (slots_.size() <= index) {
+      slots_.emplace_back().problem = ;
+    }
     if (!res.has_value()) {
       auto &slot = slots_[index]->problem.emplace();
       slot.connector = slots_.begin()->connector->copy();
@@ -62,8 +64,8 @@ private:
   Threads threads_;
 
   struct alignas(CACHE_LINE_SIZE) ProblemSlot {
-    P problem;
+    std::optional<P> problem;
   };
-  std::vector<std::optional<ProblemSlot>> slots_;
+  std::vector<ProblemSlot> slots_;
 };
 } // namespace mt_rrt

@@ -11,6 +11,7 @@
 #include <MT-RRT/Extender.hxx>
 #include <MT-RRT/ExtenderBidir.h>
 #include <MT-RRT/ExtenderSingle.h>
+#include <MT-RRT/MultiThreadedPlanner.h>
 #include <MT-RRT/Planner.h>
 #include <MT-RRT/Problem.h>
 #include <MT-RRT/Sampler.h>
@@ -47,7 +48,7 @@ public:
       extender.dump(recipient);
     };
 
-    this->spawnWorkers(std::size_t th_idx, std::stop_token _, [&](P &problem) {
+    this->spawnWorkers([&](std::size_t th_idx, std::stop_token _, P &problem) {
       switch (parameters.strategy) {
       case ExpansionStrategy::Single:
       case ExpansionStrategy::Star:
