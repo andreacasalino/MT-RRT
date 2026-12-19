@@ -34,7 +34,7 @@ def test_cases():
     with open(Paths.gen_path("recipe.json"), "r", encoding="utf-8") as file:
         data = json.load(file)
 
-    for planner, cases in data:
+    for planner, cases in data.items():
         for (scenario, startegy) in dot_product(cases["scenarios"], cases["strategies"]):
             yield Content("TestSection.ipp") \
             .replace("THE_PLANNER", planner) \
@@ -46,7 +46,7 @@ def main():
 
     Content("MultiThreadedPlannersTest.ipp") \
     .replace("THE_TESTS", sections) \
-    .print(Paths.src_path("MultiThreadedPlannersTest-gen.cpp"))
+    .print(Paths.src_path("MultiThreadedPlannersTest.cpp"))
 
 if __name__ == '__main__':
     main()
