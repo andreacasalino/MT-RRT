@@ -18,9 +18,7 @@
 namespace mt_rrt::testing {
 template <typename scenario, ExpansionStrategy strategy>
 struct MultiThreadedPlannerTestBase {
-  MultiThreadedPlannerTestBase()
-      : the_scenario{}, planner{make_planner<MTPlanner>(
-                            std::move(the_scenario.problem))} {}
+  MultiThreadedPlannerTestBase() = default;
 
   trivial_problem::TestScenarioBase<trivial_problem::EmptyScenario,
                                     ExpansionStrategy::Single>
@@ -29,7 +27,7 @@ struct MultiThreadedPlannerTestBase {
   PlannerSolution<true> solution;
 
   template <template <typename> class MTPlanner> void solve() {
-    auto solver = this->make_solver();
+    auto solver = this->template make_solver<MTPlanner>();
     solver->solve(solution, the_scenario.parameters,
                   the_scenario.start.asView(), the_scenario.end.asView());
   }
@@ -38,7 +36,8 @@ private:
   template <template <typename> class MTPlanner> auto make_solver() {
     using P = MTPlanner<trivial_problem::TrivialProblem>;
 
-    if constexpr (std::is_same_v<MTPlanner, EmbarassinglyParallelPlanner>) {
+    if constexpr (std::is_same_v<P, EmbarassinglyParallelPlanner<
+                                        trivial_problem::TrivialProblem>>) {
       return std::make_unique<P>(std::move(the_scenario.problem), 2);
     }
   }
