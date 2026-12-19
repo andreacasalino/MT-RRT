@@ -1,34 +1,17 @@
 #include <gtest/gtest.h>
 
-#include <MT-RRT/EmbarassinglyParallel.h>
-// #include <MT-RRT/LinkedTreesPlanner.h>
-// #include <MT-RRT/MultiAgentPlanner.h>
-// #include <MT-RRT/ParallelizedQueriesPlanner.h>
-// #include <MT-RRT/SharedTreePlanner.h>
-
 #include <TestScenarios.h>
 
+#include "PlannersFactory.h"
+
 namespace mt_rrt::testing {
-// using EmbarassinglyParallelPlannerTestTypes = MAKE_CARTESIAN_TYPES(
-//     (trivial_problem::EmptyScenario, trivial_problem::NoSolutionScenario,
-//      trivial_problem::SmallObstacleScenario,
-//      trivial_problem::ClutteredScenario),
-//     (ExpansionStrategy::Single, ExpansionStrategy::Bidir,
-//      ExpansionStrategy::Star));
-
 TEST(EmbarassinglyParallelPlannerTest, single_empty) {
-  trivial_problem::TestScenarioBase<trivial_problem::EmptyScenario,
-                                    ExpansionStrategy::Single>
-      scenario;
+  MultiThreadedPlannerTestBase<trivial_problem::EmptyScenario,
+                               ExpansionStrategy::Single>
+      test_base;
 
-  EmbarassinglyParallelPlanner<trivial_problem::TrivialProblem> planner{
-      std::move(scenario.problem), 2};
+  test_base.template solve<EmbarassinglyParallelPlanner>();
 
-  PlannerSolution<true> solution;
-
-  planner.solve(solution, scenario.parameters, scenario.start.asView(),
-                scenario.end.asView());
-
-  EXPECT_TRUE(scenario.check_solution());
+  EXPECT_TRUE(test_base.the_scenario.check_solution());
 }
 } // namespace mt_rrt::testing
