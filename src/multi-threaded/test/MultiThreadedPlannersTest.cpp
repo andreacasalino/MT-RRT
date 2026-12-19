@@ -2,7 +2,7 @@
 
 #include <TestScenarios.h>
 
-#include "PlannersFactory.h"
+#include "MultiThreadedPlannerTestBase.h"
 
 namespace mt_rrt::testing {
 TEST(EmbarassinglyParallelPlannerTest, single_empty) {
