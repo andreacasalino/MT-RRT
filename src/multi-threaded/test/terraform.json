@@ -9,7 +9,7 @@
         {
             "name": "show_embarassingly_parallel",
             "script": "${CMAKE_SOURCE_DIR}/problems/problem-trivial/TrivialProblem.py",
-            "args": "--gtest_filter=EmbarassinglyParallelPlannerTest*"
+            "args": "--gtest_filter=embarassingly_parallel*"
         }
     ]
 }

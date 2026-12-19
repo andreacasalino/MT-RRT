@@ -19,14 +19,13 @@
 
 #include <mutex>
 
-namespace mt_rrt {
+namespace mt_rrt::embarassingly_parallel {
 /**
  * @brief Into N different threads, N different solution are found running the
  * classical version of the planner. The best solution among thosw found by all
  * threads is returned.
  */
-template <IsProblem P>
-class EmbarassinglyParallelPlanner : public MultiThreadedPlanner<P> {
+template <IsProblem P> class Planner : public MultiThreadedPlanner<P> {
   using TheExtenderSingle = ExtenderSingle<P, TreeBase>;
   using TheExtenderBidirectional = ExtenderBidirectional<P, TreeBase>;
 
@@ -64,4 +63,4 @@ public:
     });
   }
 };
-} // namespace mt_rrt
+} // namespace mt_rrt::embarassingly_parallel

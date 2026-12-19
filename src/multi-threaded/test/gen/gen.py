@@ -30,6 +30,7 @@ def planner_test_cases(planner, content):
     for (scenario, startegy) in dot_product(content["scenarios"], content["strategies"]):
         yield Content("TestSection.ipp") \
         .replace("THE_PLANNER", planner) \
+        .replace("THE_TYPE_PLANNER", f"{planner}::Planner") \
         .replace("THE_SCENARIO", scenario) \
         .replace("THE_STRATEGY", startegy).content
 

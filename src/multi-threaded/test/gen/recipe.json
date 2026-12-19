@@ -1,5 +1,5 @@
 {
-    "EmbarassinglyParallelPlanner": {
+    "embarassingly_parallel": {
         "scenarios": [
             "EmptyScenario",
             "NoSolutionScenario",

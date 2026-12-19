@@ -36,8 +36,9 @@ private:
   template <template <typename> class MTPlanner> auto make_solver() {
     using P = MTPlanner<trivial_problem::TrivialProblem>;
 
-    if constexpr (std::is_same_v<P, EmbarassinglyParallelPlanner<
-                                        trivial_problem::TrivialProblem>>) {
+    if constexpr (std::is_same_v<
+                      P, embarassingly_parallel::Planner<
+                             trivial_problem::TrivialProblem>>) {
       return std::make_unique<P>(std::move(the_scenario.problem), 2);
     }
   }
