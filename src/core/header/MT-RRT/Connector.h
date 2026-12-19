@@ -29,7 +29,12 @@ struct TraverseResult {
  * @brief when the connector extends this, the path computed connecting two
  * states, can be traversed in the opposite direction too.
  */
-struct SimmetricProblemTag {};
+template <typename C>
+concept HasSymmetryFlag = requires {
+  { C::symmetry_flag } -> std::same_as<const bool &>;
+
+  typename std::bool_constant<C::symmetry_flag>;
+};
 
 /**
  * @brief Factory of optimal trajectories, refer to Section 1.3.0.1 of the
@@ -56,9 +61,5 @@ concept Connector = requires(C obj, std::span<const float> start,
     obj.steer(start, target, reached)
     } -> std::same_as<std::optional<TraverseResult>>;
 }
-&&std::is_base_of_v<Copiable<C>, C>;
-
-// TODO use me
-template <typename C>
-concept IsSimmetric = std::is_base_of_v<SimmetricProblemTag, C>;
+&&HasSymmetryFlag<C> &&std::is_base_of_v<Copiable<C>, C>;
 } // namespace mt_rrt

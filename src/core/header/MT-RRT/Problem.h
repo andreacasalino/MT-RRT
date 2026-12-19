@@ -19,7 +19,7 @@ namespace mt_rrt {
  * @brief Groups together all the static information characterizing the class of
  * problems to solve.
  */
-template <Connector C, Sampler S> struct Problem {
+template <Connector C, Sampler S> struct Problem final {
   using connector_type = C;
   std::unique_ptr<C> connector;
 
@@ -42,5 +42,4 @@ concept IsProblem = !std::is_void_v<std::remove_cvref_t<P>> &&
                     requires(const std::remove_cvref_t<P> &obj) {
   detail::accepts_a_problem(obj);
 };
-
 } // namespace mt_rrt
