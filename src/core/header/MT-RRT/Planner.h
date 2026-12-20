@@ -7,18 +7,16 @@
 
 #pragma once
 
+#include <MT-RRT/Conditional.h>
 #include <MT-RRT/Nodes.h>
 #include <MT-RRT/Solution.h>
 #include <MT-RRT/Types.h>
 
 #include <chrono>
 #include <optional>
-#include <type_traits>
 
 namespace mt_rrt {
-template <bool Diagnostics> struct DiagnosticsInfo {};
-
-template <> struct DiagnosticsInfo<true> {
+struct DiagnosticsInfo {
   std::vector<Solution> all_solutions;
   std::vector<Nodes> nodes;
 };
@@ -45,7 +43,7 @@ template <bool Diagnostics> struct PlannerSolution {
    */
   std::optional<Solution> solution;
 
-  DiagnosticsInfo<Diagnostics> diagnostics;
+  Conditional<Diagnostics, DiagnosticsInfo> diagnostics;
 };
 
 /**
