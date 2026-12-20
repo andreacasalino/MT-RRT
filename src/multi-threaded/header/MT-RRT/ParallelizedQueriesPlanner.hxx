@@ -1,109 +1,103 @@
-// /**
-//  * Author:    Andrea Casalino
-//  * Created:   16.05.2019
-//  *
-//  * report any bug to andrecasa91@gmail.com.
-//  **/
+/**
+ * Author:    Andrea Casalino
+ * Created:   16.05.2019
+ *
+ * report any bug to andrecasa91@gmail.com.
+ **/
 
-// #pragma once
+#pragma once
 
-// #include <MT-RRT/ParallelizedQueriesPlanner.h>
+#include <MT-RRT/ParallelizedQueriesPlanner.h>
 
-// namespace mt_rrt::parallelized_queries {
-// namespace detail {
-// template <typename P>
-// void parallel_job(P pred, TreeBaseIterator it, std::size_t th_id,
-//                   std::size_t group_size) {
-//   std::size_t index{0};
-//   for_each_nodes(std::move(it), [&](const Node *next) {
-//     if (index % group_size == th_id) {
-//       pred(next);
-//     }
-//     index += 1;
-//   });
-// }
+namespace mt_rrt::parallelized_queries {
+namespace detail {
+template <typename P>
+void parallel_job(P pred, TreeBaseIterator it, std::size_t th_id,
+                  std::size_t group_size) {
+  std::size_t index{0};
+  for_each_nodes(std::move(it), [&](const Node *next) {
+    if (index % group_size == th_id) {
+      pred(next);
+    }
+    index += 1;
+  });
+}
 
-// template <typename Q, Connector C>
-// void parallel_query(Q &result, TreeBaseIterator it, std::size_t th_id,
-//                     std::size_t group_size, C &connector) {
-//   if constexpr (std::is_same_v<Q, NearestNeighbour>) {
-//     parallel_job([&](const Node *node) { result.update(node, connector); },
-//                  std::move(it), th_id, group_size);
-//   } else if constexpr (std::is_same_v<Q, NearSetHandler>) {
-//     parallel_job(
-//         [&](const Node *node) {
-//           result.tryAdd(const_cast<Node *>(node), connector);
-//         },
-//         std::move(it), th_id, group_size);
-//   }
-// }
-// } // namespace detail
+template <typename Q, Connector C>
+void parallel_query(Q &result, TreeBaseIterator it, std::size_t th_id,
+                    std::size_t group_size, C &connector) {
+  if constexpr (std::is_same_v<Q, NearestNeighbour>) {
+    parallel_job([&](const Node *node) { result.update(node, connector); },
+                 std::move(it), th_id, group_size);
+  } else if constexpr (std::is_same_v<Q, NearSetHandler>) {
+    parallel_job(
+        [&](const Node *node) {
+          result.tryAdd(const_cast<Node *>(node), connector);
+        },
+        std::move(it), th_id, group_size);
+  }
+}
+} // namespace detail
 
-// template <typename Q>
-// QueryPool<Q>::QueryPool(std::shared_ptr<JoinBarrier> barrier)
-//     : barrier_{barrier} {
-//   slots_.resize(barrier_->size() - 1);
-// }
+template <typename ConnectorGet>
+ParallelizedQueries::ParallelizedQueries(Threads threads, ConnectorGet get_c)
+    : notif_{threads} {
+  for (std::size_t t = 1; t < threads.get(); ++t) {
+    C &connector = get_c(t);
+    workers_.emplace_back(
+        notif_.spawnWorker([t = t, c = connector](std::uint16_t sig) {
+          if (sig == 1) {
+            parallel_query(nn_[t - 1], it, t, notif_.participants.get(), c);
+          } else {
+            parallel_query(ns_[t - 1], it, t, notif_.participants.get(), c);
+          }
+        }));
+  }
+}
 
-// template <typename Q>
-// template <Connector C>
-// Q QueryPool<Q>::mainProcess(C &connector, Q query, TreeBaseIterator it) {
-//   {
-//     if constexpr (std::is_same_v<Q, NearSetHandler>) {
-//       buffers_.value.clear();
-//       buffers_.value.resize(barrier_->size() - 1);
-//     }
-//     std::size_t w{0};
-//     for (auto &slot : slots_) {
-//       Q query_clone = query;
-//       if constexpr (std::is_same_v<Q, NearSetHandler>) {
-//         query_clone.near_set = buffers_.value[w];
-//       }
-//       slot.query.emplace(std::make_pair(query, it));
-//       slot.flag.store(true, std::memory_order_acquire);
-//       ++w;
-//     }
-//   }
+template <Connector C>
+NearestNeighbour ParallelizedQueries::process(C &main_connector,
+                                              NearestNeighbour q,
+                                              TreeBaseIterator it) {
+  nn_.clear();
+  nn_.resize(q, workers_.size() - 1);
+  {
+    auto guard = notif_.activate(1);
+    parallel_query(q, it, 0, notif_.participants.get(), main_connector);
+  }
 
-//   parallel_query(query, it, 0, barrier_->size(), connector);
-//   barrier_->arriveAndWait();
+  // reduction
+  for (auto &slot : nn_) {
+    const auto &nn = slot.value.first;
+    if (nn.closestCost < q.closestCost) {
+      q = nn;
+    }
+  }
 
-//   for (auto &slot : slots_) {
-//     if constexpr (std::is_same_v<Q, NearestNeighbour>) {
-//       if (slot.query->first.closestCost < query.closestCost) {
-//         query = slot.query->first;
-//       }
-//     } else if constexpr (std::is_same_v<Q, NearSetHandler>) {
-//       query.near_set.insert(query.near_set.end(),
-//                             slot.query->first.near_set.begin(),
-//                             slot.query->first.near_set.end());
-//     }
-//     slot.query.reset();
-//   }
+  return q;
+}
 
-//   return query;
-// }
+template <Connector C>
+NearSetHandler ParallelizedQueries::process(C &main_connector, NearSetHandler q,
+                                            TreeBaseIterator it) {
+  ns_.clear();
+  ns_buffers_.clear();
+  for (std::size_t w = 0; w < workers_.size(); ++w) {
+    auto &buffer = ns_buffers_.emplace_back().value;
+    ns_.emplace_back(q).value.first.near_set = buffer;
+  }
+  {
+    auto guard = notif_.activate(2);
+    parallel_query(q, it, 0, notif_.participants.get(), main_connector);
+  }
 
-// template <typename Q>
-// template <Connector C>
-// void QueryPool<Q>::tryWorkerProcess(C &connector, std::size_t th_id) {
-//   auto &slot = slots_[th_id - 1];
-//   if (slot.flag.load(std::memory_order_acquire)) {
-//     slot.flag.store(false, std::memory_order_acquire);
-//     parallel_query(slot.query->first, slot.query->second, th_id,
-//                    barrier_->size(), connector);
-//     barrier_->arrive();
-//   }
-// }
+  // reduction
+  for (auto &slot : ns_) {
+    const auto &ns = slot.value.first;
+    q.near_set.insert(q.near_set.end(), slot.value.first.near_set.begin(),
+                      slot.value.first.near_set.end());
+  }
 
-// template <Connector C>
-// NearestNeighbour Tree::nearestNeighbour(std::span<const float> state,
-//                                         C &main_connector) {
-//   return pool_.nn.mainProcess(main_connector, NearSetHandler{state}, iter());
-// }
-
-// template <Connector C>
-// void Tree::nearSet(NearSetHandler &recipient, C &main_connector) {
-//   recipient = pool_.nn.mainProcess(main_connector, recipient, iter());
-// }
-// } // namespace mt_rrt::parallelized_queries
+  return q;
+}
+} // namespace mt_rrt::parallelized_queries
