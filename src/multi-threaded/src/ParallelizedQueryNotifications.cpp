@@ -7,16 +7,24 @@
 
 #include <MT-RRT/ParallelizedQueryNotifications.h>
 
+#include <span>
+
 namespace mt_rrt::parallelized_queries {
 ParallelizedQueryNotifications::ParallelizedQueryNotifications(Threads threads)
     : participants{threads} {
-  main_signals_.resize(participants.get() - 1, false);
+  main_signals_ = new std::atomic<std::uint16_t>[participants.get() - 1];
+  for (std::size_t t = 1; t < threads.get(); ++t) {
+    main_signals_[t - 1] = 0;
+  }
 }
 
 ParallelizedQueryNotifications::ScopedActivation::ScopedActivation(
     ParallelizedQueryNotifications &src, std::uint16_t signal)
     : src_{src} {
-  for (auto &flag : src_.main_signals_) {
+  std::size_t len = src_.participants.get();
+  len -= 1;
+  std::span<std::atomic<std::uint16_t>> signals = {src_.main_signals_, len};
+  for (auto &flag : signals) {
     flag.store(signal, std::memory_order_acquire);
   }
 }

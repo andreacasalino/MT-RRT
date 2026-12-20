@@ -18,6 +18,8 @@ class ParallelizedQueryNotifications {
 public:
   ParallelizedQueryNotifications(Threads threads);
 
+  ~ParallelizedQueryNotifications() { delete[] main_signals_; }
+
   ParallelizedQueryNotifications(const ParallelizedQueryNotifications &) =
       delete;
   ParallelizedQueryNotifications &
@@ -49,7 +51,7 @@ public:
         auto val = slot.load(std::memory_order_acquire);
         if (0 < val) {
           slot.store(0, std::memory_order_acquire);
-          work(val);
+          w(val);
           incrementCount_();
         }
       }
@@ -59,14 +61,14 @@ public:
   const Threads participants;
 
 private:
-  std::vector<std::atomic<std::uint16_t>> main_signals_;
+  std::atomic<std::uint16_t> *main_signals_;
 
   void incrementCount_() noexcept {
     done_counters_.fetch_add(1, std::memory_order_release);
   }
 
-  // Why not std::barrier ? Simply cause the arrive and wait is not implemented
-  // as a busy wait!
+  // Why not std::barrier ? Simply cause the arrive and wait is not
+  // implemented as a busy wait!
   std::atomic<std::size_t> done_counters_{0};
 };
 } // namespace mt_rrt::parallelized_queries

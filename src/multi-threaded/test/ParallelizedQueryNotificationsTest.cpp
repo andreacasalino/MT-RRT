@@ -3,7 +3,7 @@
 #include <MT-RRT/ParallelizedQueryNotifications.h>
 
 namespace mt_rrt::testing {
-struct ParallelizedQueryNotifications : ::testing::Test {
+struct ParallelizedQueryNotificationsTest : ::testing::Test {
   void SetUp() override {
     for (std::size_t t = 1; t < notif.participants.get(); ++t) {
       workers.emplace_back(notif.spawnWorker(
@@ -24,12 +24,12 @@ struct ParallelizedQueryNotifications : ::testing::Test {
   std::vector<std::uint16_t> last_signals;
 };
 
-TEST_F(ParallelizedQueryNotifications, single_join) {
+TEST_F(ParallelizedQueryNotificationsTest, single_join) {
   auto expected_sig = this->activate(5);
   ASSERT_EQ(expected_sig, last_signals);
 }
 
-TEST_F(ParallelizedQueryNotifications, multiple_join_different_signals) {
+TEST_F(ParallelizedQueryNotificationsTest, multiple_join_different_signals) {
   for (std::size_t gens = 0; gens < 5; ++gens) {
     auto expected_sig = this->activate(gens + 3);
     ASSERT_EQ(expected_sig, last_signals);
