@@ -5,10 +5,10 @@
 namespace mt_rrt::testing {
 struct ParallelizedQueryNotifications : ::testing::Test {
   void SetUp() override {
-    workers = parallelized_queries::spawn_workers(
-        notif, [&](std::size_t th__id, std::uint16_t sig) {
-          last_signals[th__id] = sig;
-        });
+    for (std::size_t t = 1; t < notif.participants.get(); ++t) {
+      workers.emplace_back(notif.spawnWorker(
+          t, [t = t, this](std::uint16_t sig) { last_signals[t - 1] = sig; }));
+    }
   }
 
   std::vector<std::uint16_t> activate(std::uint16_t sig) {
