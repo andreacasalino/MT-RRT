@@ -55,12 +55,12 @@ public:
   template <Connector C>
   NearestNeighbour nearestNeighbour(std::span<const float> state,
                                     C &main_connector) {
-    return workers_.process(NearestNeighbour{state}, iter());
+    return workers_.process(main_connector, NearestNeighbour{state}, iter());
   }
 
   template <Connector C>
   void nearSet(NearSetHandler &recipient, C &main_connector) {
-    recipient = workers_.process(recipient, iter());
+    recipient = workers_.process(main_connector, recipient, iter());
   }
 
 private:
