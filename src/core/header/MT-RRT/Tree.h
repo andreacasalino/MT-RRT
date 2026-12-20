@@ -29,6 +29,8 @@ concept HasIter = requires(const T obj_const) {
   { obj_const.iter() } -> std::same_as<typename T::iter_type>;
 };
 
+// TODO add HasInserter
+
 template <typename T, typename C>
 concept HasCustomNearestNeighbour = requires(const T obj_const,
                                              std::span<const float> state,

@@ -41,7 +41,7 @@ public:
   using iter_type = TreeBaseIterator;
   TreeBaseIterator iter() const {
     auto it_end = nodes_.getNodes().end();
-    if (lastIsSteered_) {
+    if (lastIsStaged_) {
       --it_end;
     }
     return iter_type{nodes_.getNodes().begin(), it_end};
@@ -52,22 +52,28 @@ public:
   Nodes extractNodes() { return std::move(nodes_); }
 
   std::size_t size() const noexcept {
-    return lastIsSteered_ ? nodes_.getNodes().size() - 1
-                          : nodes_.getNodes().size();
+    return lastIsStaged_ ? nodes_.getNodes().size() - 1
+                         : nodes_.getNodes().size();
   }
 
   const Node *root() const { return &nodes_.getNodes().front(); }
 
-  Node *makeSteered(std::span<const float> state) {
-    auto *res = nodes_.make(state);
-    lastIsSteered_ = true;
-    return res;
-  }
+  struct Inserter {
+    Inserter(TreeBase &tree, std::span<const float> state) : tree_{tree} {
+      staged = tree_.nodes_.make(state);
+      tree_.lastIsStaged_ = true;
+    }
 
-  void addSteered() { lastIsSteered_ = false; }
+    ~Inserter() { tree_.lastIsStaged_ = false; }
+
+    Node *staged;
+
+  private:
+    TreeBase &tree_;
+  };
 
 private:
-  bool lastIsSteered_{false};
+  bool lastIsStaged_{false};
   Nodes nodes_;
 };
 } // namespace mt_rrt

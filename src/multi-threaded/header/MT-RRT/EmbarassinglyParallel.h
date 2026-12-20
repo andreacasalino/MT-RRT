@@ -26,9 +26,6 @@ namespace mt_rrt::embarassingly_parallel {
  * threads is returned.
  */
 template <IsProblem P> class Planner : public MultiThreadedPlanner<P> {
-  using TheExtenderSingle = ExtenderSingle<P, TreeBase>;
-  using TheExtenderBidirectional = ExtenderBidirectional<P, TreeBase>;
-
 public:
   using MultiThreadedPlanner<P>::MultiThreadedPlanner;
 
@@ -51,13 +48,13 @@ public:
       switch (parameters.strategy) {
       case ExpansionStrategy::Single:
       case ExpansionStrategy::Star:
-        solve_(th_idx,
-               TheExtenderSingle{problem, parameters, end, TreeBase{start}});
+        solve_(th_idx, ExtenderSingle<P, TreeBase>{problem, parameters, end,
+                                                   TreeBase{start}});
         break;
       case ExpansionStrategy::Bidir:
-        solve_(th_idx,
-               TheExtenderBidirectional{problem, parameters, TreeBase{start},
-                                        TreeBase{end}});
+        solve_(th_idx, ExtenderBidirectional<P, TreeBase>{problem, parameters,
+                                                          TreeBase{start},
+                                                          TreeBase{end}});
         break;
       }
     });

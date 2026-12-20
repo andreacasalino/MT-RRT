@@ -110,12 +110,15 @@ void Extender<P, Sol>::extend_(std::span<const float> target, T &tree,
   }
 
   auto steer_ = [&](std::span<const float> state) {
-    Node *steered_node = tree.makeSteered(state);
+    using Inserter = typename T::Inserter;
+    Inserter ins{tree, state};
+    Node *steered_node = ins.staged;
     steered_node->setParent(nearest, steer_result->cost2Go);
     if constexpr (!std::is_same_v<OnSteered, std::monostate>) {
       on_steered(steered_node);
     }
-    tree.addSteered();
+    // RAII on Inserter, d'tor will actually add the staged (steered) node to
+    // the tree
   };
 
   if (steer_result->target_was_reached) {
