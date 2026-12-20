@@ -47,11 +47,11 @@ public:
   void dump(PlannerSolution<Diagnostics> &recipient) {
     this->Extender<P, ExtenderBidirectionalSolution>::dump(recipient);
     if constexpr (Diagnostics) {
-      this->dumpDiag(recipient.diagnostics);
+      this->dumpDiag(recipient.diagnostics.value);
     }
   }
 
-  void dumpDiag(DiagnosticsInfo<true> &recipient) {
+  void dumpDiag(DiagnosticsInfo &recipient) {
     recipient.nodes.emplace_back(trees.first.extractNodes());
     recipient.nodes.emplace_back(trees.second.extractNodes());
     for (auto &&sol : this->materializeAllSolutions()) {

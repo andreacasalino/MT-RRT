@@ -17,7 +17,7 @@ TEST(StandardPlannerTest, check_standard_planner) {
                 scenario.end.asView());
 
   EXPECT_TRUE(solution.solution.has_value());
-  EXPECT_FALSE(solution.diagnostics.all_solutions.empty());
-  EXPECT_FALSE(solution.diagnostics.nodes.empty());
+  EXPECT_FALSE(solution.diagnostics.value.all_solutions.empty());
+  EXPECT_FALSE(solution.diagnostics.value.nodes.empty());
 }
 } // namespace mt_rrt::testing

@@ -94,7 +94,7 @@ struct TestScenarioBase : public scenario {
   }
 
   std::optional<Solution> solution;
-  DiagnosticsInfo<true> diag;
+  DiagnosticsInfo diag;
   float optimality_check_toll{0.2f};
 
 private:
