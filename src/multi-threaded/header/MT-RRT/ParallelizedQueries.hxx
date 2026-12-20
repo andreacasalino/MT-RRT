@@ -45,7 +45,7 @@ ParallelizedQueries::ParallelizedQueries(Threads threads, ConnectorGet get_c)
   for (std::size_t t = 1; t < threads.get(); ++t) {
     auto &connector = get_c(t);
     workers_.emplace_back(
-        notif_.spawnWorker([t = t, c = connector](std::uint16_t sig) {
+        notif_.spawnWorker([t = t, c = connector, this](std::uint16_t sig) {
           if (sig == 1) {
             parallel_query(nn_[t - 1].value.first, nn_[t - 1].value.second, t,
                            notif_.participants.get(), c);

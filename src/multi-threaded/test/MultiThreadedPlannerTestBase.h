@@ -24,23 +24,26 @@ struct MultiThreadedPlannerTestBase {
   PlannerSolution<true> solution;
 
   template <template <typename> class MTPlanner> void solve() {
-    auto solver = this->template make_solver<MTPlanner>();
-    solver->solve(solution, the_scenario.parameters,
-                  the_scenario.start.asView(), the_scenario.end.asView());
-  }
+    auto solve_ = [&](auto solver) {
+      solver->solve(solution, the_scenario.parameters,
+                    the_scenario.start.asView(), the_scenario.end.asView());
+    };
 
-private:
-  template <template <typename> class MTPlanner> auto make_solver() {
     using P = MTPlanner<trivial_problem::TrivialProblem>;
 
     if constexpr (std::is_same_v<P, embarassingly_parallel::Planner<
                                         trivial_problem::TrivialProblem>>) {
-      return std::make_unique<P>(std::move(the_scenario.problem), 2);
+      auto solver = std::make_unique<P>(std::move(the_scenario.problem), 2);
+      solve_(std::move(solver));
     } else if constexpr (std::is_same_v<P,
                                         embarassingly_parallel::Planner<
                                             trivial_problem::TrivialProblem>>) {
-      return std::make_unique<P>(std::move(the_scenario.problem), 2);
+      auto solver = std::make_unique<P>(std::move(the_scenario.problem), 2);
+      solve_(std::move(solver));
     }
   }
+
+private:
+  template <template <typename> class MTPlanner> auto make_solver() {}
 };
 } // namespace mt_rrt::testing
