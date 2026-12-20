@@ -8,7 +8,7 @@
 #pragma once
 
 #include <MT-RRT/EmbarassinglyParallel.h>
-#include <MT-RRT/ParallelizedQueriesPlanner.hxx>
+#include <MT-RRT/ParallelizedQueries.hxx>
 
 #include <TrivialProblem.h>
 

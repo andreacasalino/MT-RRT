@@ -75,17 +75,16 @@ private:
  * @brief Approach described at Section "Parallelization of the query
  * activities" of the documentation
  */
-template <Connector C, Sampler S>
-class Planner : public MultiThreadedPlanner<C, S> {
+template <IsProblem P> class Planner : public MultiThreadedPlanner<P> {
 public:
-  using MultiThreadedPlanner<C, S>::MultiThreadedPlanner;
+  using MultiThreadedPlanner<P>::MultiThreadedPlanner;
 
   template <bool Diagnostics>
   void solve(PlannerSolution<Diagnostics> &recipient,
              ProblemParameters parameters, std::span<const float> start,
              std::span<const float> end) {
     ParallelizedQueries workers{this->getThreads(), [this](std::size_t th_id) {
-                                  return getSlot(th_id);
+                                  return this->getSlot(th_id);
                                 }};
 
     // TODO code cloned from standard planner
@@ -97,14 +96,14 @@ public:
     switch (parameters.strategy) {
     case ExpansionStrategy::Single:
     case ExpansionStrategy::Star:
-      solve_(ExtenderSingle<C, S, Tree<C>>{getSlot(0), parameters, end,
-                                           Tree<C>{start, workers}});
+      solve_(ExtenderSingle<P, Tree>{this->getSlot(0), parameters, end,
+                                     Tree{start, workers}});
       break;
 
     case ExpansionStrategy::Bidir:
-      solve_(ExtenderBidirectional<C, S, Tree<C>>{getSlot(0), parameters,
-                                                  Tree<C>{start, workers},
-                                                  Tree<C>{end, workers}});
+      solve_(ExtenderBidirectional<P, Tree>{this->getSlot(0), parameters,
+                                            Tree{start, workers},
+                                            Tree{end, workers}});
       break;
     }
   }

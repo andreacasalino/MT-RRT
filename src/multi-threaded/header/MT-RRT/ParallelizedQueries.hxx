@@ -7,7 +7,7 @@
 
 #pragma once
 
-#include <MT-RRT/ParallelizedQueriesPlanner.h>
+#include <MT-RRT/ParallelizedQueries.h>
 
 namespace mt_rrt::parallelized_queries {
 namespace detail {
@@ -43,7 +43,7 @@ template <typename ConnectorGet>
 ParallelizedQueries::ParallelizedQueries(Threads threads, ConnectorGet get_c)
     : notif_{threads} {
   for (std::size_t t = 1; t < threads.get(); ++t) {
-    C &connector = get_c(t);
+    auto &connector = get_c(t);
     workers_.emplace_back(
         notif_.spawnWorker([t = t, c = connector](std::uint16_t sig) {
           if (sig == 1) {
