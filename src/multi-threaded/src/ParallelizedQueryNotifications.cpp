@@ -23,7 +23,7 @@ ParallelizedQueryNotifications::ScopedActivation::ScopedActivation(
     : src_{src} {
   std::size_t len = src_.participants.get();
   len -= 1;
-  std::span<std::atomic<std::uint16_t>> signals = {src_.main_signals_, len};
+  std::span<std::atomic<std::uint16_t>> signals{src_.main_signals_, len};
   for (auto &flag : signals) {
     flag.store(signal, std::memory_order_acquire);
   }
