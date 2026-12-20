@@ -53,11 +53,12 @@ struct QueriesPool {
 template <Connector C, typename... Qs>
 std::jthread spawn_worker(C &connector, std::size_t th_id,
                           QueryPool<Qs> &...pools) {
-  return std::jthread{[th_id = th_id](std::stop_token token) {
-    while (!token.stop_requested()) {
-      (pools.tryWorkerProcess(connector, th_id), ...);
-    }
-  }};
+  return std::jthread{
+      [th_id = th_id, &connector, &pools](std::stop_token token) {
+        while (!token.stop_requested()) {
+          (pools.tryWorkerProcess(connector, th_id), ...);
+        }
+      }};
 }
 
 class Tree : public TreeBase {

@@ -8,10 +8,10 @@
 #include <MT-RRT/JoinBarrier.h>
 
 namespace mt_rrt {
-JoinBarrier::JoinBarrier(std::size_t participants)
-    : participants_{participants} {}
+JoinBarrier::JoinBarrier(Threads participants)
+    : participants_{participants.get()} {}
 
-void JoinBarrier::arriveAndWait() {
+void JoinBarrier::arriveAndWait() noexcept {
   this->arrive();
   while (generations_.load(std::memory_order_seq_cst) % participants_ != 0) {
   }
