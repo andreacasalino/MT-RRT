@@ -8,10 +8,7 @@
 #pragma once
 
 #include <MT-RRT/EmbarassinglyParallel.h>
-// #include <MT-RRT/LinkedTreesPlanner.h>
-// #include <MT-RRT/MultiAgentPlanner.h>
-// #include <MT-RRT/ParallelizedQueriesPlanner.h>
-// #include <MT-RRT/SharedTreePlanner.h>
+#include <MT-RRT/ParallelizedQueriesPlanner.hxx>
 
 #include <TrivialProblem.h>
 
@@ -36,9 +33,12 @@ private:
   template <template <typename> class MTPlanner> auto make_solver() {
     using P = MTPlanner<trivial_problem::TrivialProblem>;
 
-    if constexpr (std::is_same_v<
-                      P, embarassingly_parallel::Planner<
-                             trivial_problem::TrivialProblem>>) {
+    if constexpr (std::is_same_v<P, embarassingly_parallel::Planner<
+                                        trivial_problem::TrivialProblem>>) {
+      return std::make_unique<P>(std::move(the_scenario.problem), 2);
+    } else if constexpr (std::is_same_v<P,
+                                        embarassingly_parallel::Planner<
+                                            trivial_problem::TrivialProblem>>) {
       return std::make_unique<P>(std::move(the_scenario.problem), 2);
     }
   }
