@@ -1,5 +1,6 @@
 import json
 import os
+from pathlib import Path
 
 class Paths:
     GEN_PATH = os.path.dirname(__file__)
@@ -42,6 +43,10 @@ def gen_planner_test(planner, content):
     .print(Paths.gen_path(f"{planner}Test.cpp"))
 
 def main():
+    dest_path = Path(Paths.GEN_PATH)
+    for p in dest_path.glob("*.cpp"):
+        os.remove(p)
+
     with open(Paths.gen_path("recipe.json"), "r", encoding="utf-8") as file:
         data = json.load(file)
 
