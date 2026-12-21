@@ -29,8 +29,6 @@ concept HasIter = requires(const T obj_const) {
   { obj_const.iter() } -> std::same_as<typename T::iter_type>;
 };
 
-// TODO add HasInserter
-
 template <typename T, typename C>
 concept HasCustomNearestNeighbour = requires(const T obj_const,
                                              std::span<const float> state,
@@ -58,17 +56,13 @@ concept HasCustomRewiring = requires(T obj, const C &conn, const Node &pivot,
 
 template <typename T>
 concept HasBasicMethods = requires(const T obj_const, T obj,
-                                   std::span<const float> state) {
+                                   std::span<const float> state, Node *parent,
+                                   Positive cost2Parent) {
   { obj_const.size() } -> std::same_as<std::size_t>;
 
   { obj_const.root() } -> std::same_as<const Node *>;
 
-  // A node created whose address will be valid from now on,
-  // but yet added to the nodes that are iterated from the iterator
-  // returned by this->iter()
-  { obj.makeSteered(state) } -> std::same_as<Node *>;
-
-  { obj.addSteered() } -> std::same_as<void>;
+  { obj.emplace(state, parent, cost2Parent) } -> std::same_as<Node &>;
 
   { obj.extractNodes() } -> std::same_as<Nodes>;
 };

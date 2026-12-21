@@ -12,21 +12,6 @@
 #include <MT-RRT/Types.h>
 
 namespace mt_rrt {
-struct NearestNeighbour {
-  std::span<const float> state_to_reach;
-  const Node *closest = nullptr;
-  float closestCost = COST_MAX;
-
-  template <Connector C> void update(const Node *candidate, C &connector) {
-    auto cost2Go =
-        connector.minCost2Go(candidate->data().state, state_to_reach).get();
-    if (cost2Go < closestCost) {
-      closest = candidate;
-      closestCost = cost2Go;
-    }
-  }
-};
-
 struct NearSetElement {
   const Node *element;
   Positive cost2Root;
@@ -35,8 +20,13 @@ struct NearSetElement {
   float costTot() const { return cost2Root.get() + cost2go.get(); }
 };
 
+struct Pivot {
+  std::span<const float> state;
+  Node *parent;
+};
+
 struct NearSetHandler {
-  NearSetHandler(Positive r, Node &pvt, std::vector<NearSetElement> &set);
+  NearSetHandler(Positive r, Pivot pvt, std::vector<NearSetElement> &set);
 
   template <Connector C> void tryAdd(Node *node, C &connector) {
     if (pivot.data().parent == node) [[unlikely]] {
@@ -61,8 +51,8 @@ struct NearSetHandler {
   }
 
   Positive ray;
-  Node &pivot;
-  std::vector<NearSetElement> &near_set;
+  Pivot pivot;
+  std::vector<NearSetElement> *near_set;
 };
 
 struct Rewire {
@@ -74,7 +64,7 @@ struct Rewiring {
   Rewiring(Positive gamma, std::size_t state_space_size);
 
   template <Connector C, typename T>
-  void update(Node &pivot, const T &tree, C &connector);
+  void update(Pivot pivot, const T &tree, C &connector);
 
   const auto &getRewires() const { return rewires_; }
 
