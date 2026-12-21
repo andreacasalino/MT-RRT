@@ -22,11 +22,11 @@ struct Rewire;
 namespace tree {
 template <typename T>
 concept HasIter = requires(const T obj_const) {
-  typename T::iter_type;
+  typename T::Iterator;
 
-  requires NodesIterator<typename T::iter_type>;
+  requires NodesIterator<typename T::Iterator>;
 
-  { obj_const.iter() } -> std::same_as<typename T::iter_type>;
+  { obj_const.iter() } -> std::same_as<typename T::Iterator>;
 };
 
 template <typename T, typename C>
