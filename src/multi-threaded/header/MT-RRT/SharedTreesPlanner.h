@@ -15,6 +15,7 @@
 #include <MT-RRT/Planner.h>
 #include <MT-RRT/Problem.h>
 #include <MT-RRT/Sampler.h>
+#include <MT-RRT/SpinLock.h>
 
 #include <atomic>
 #include <deque>
@@ -59,7 +60,7 @@ public:
 
   Node &emplace(std::span<const float> state, const Node *parent,
                 Positive cost2Parent) {
-    // TODO lock spin lock
+    std::scoped_lock guard{tree_arena_lock_};
     auto *added_node = nodes_.make(state);
     added_node->setParent(parent, cost2Parent);
     auto &added = tree_arena_.emplace_back(TreeNode{added_node});
@@ -70,7 +71,7 @@ public:
 private:
   Nodes nodes_;
 
-  std::atomic_bool tree_arena_lock_{true};
+  Spinlock tree_arena_lock_;
   std::deque<TreeNode> tree_arena_;
 
   TreeNode *head_;
