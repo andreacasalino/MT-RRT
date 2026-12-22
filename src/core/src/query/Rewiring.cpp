@@ -8,11 +8,9 @@
 #include <MT-RRT/query/Rewiring.h>
 
 namespace mt_rrt {
-NearSetHandler::NearSetHandler(Positive r, std::span<const float> pvt,
-                               Node &pvt_parent,
+NearSetHandler::NearSetHandler(Positive r, Steered pvt,
                                std::vector<NearSetElement> &set)
-    : ray{r.get()}, pivot_state{pvt}, pivot_parent{&pvt_parent}, near_set{
-                                                                     &set} {
+    : ray{r.get()}, pivot{pvt}, near_set{&set} {
   near_set->clear();
 }
 

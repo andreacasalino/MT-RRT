@@ -9,6 +9,7 @@
 
 #include <MT-RRT/Extender.h>
 #include <MT-RRT/Solution.h>
+#include <MT-RRT/query/Rewiring.hxx>
 
 namespace mt_rrt {
 struct ExtenderSingleSolution {

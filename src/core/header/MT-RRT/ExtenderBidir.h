@@ -114,7 +114,7 @@ void ExtenderBidirectional<P, T>::extend() {
   ////////// slave -> master //////////
   if (steered.has_value()) {
     auto &added =
-        tree.emplace(steered->state, steered->parent, steered->cost2Parent);
+        master_->emplace(steered->state, steered->parent, steered->cost2Parent);
 
     this->extend_to_target(added.data().state, *slave_,
                            [&](const Node *pivot, Positive cost2Go) {

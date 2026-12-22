@@ -24,13 +24,13 @@ struct NearSetHandler {
   NearSetHandler(Positive r, Steered pvt, std::vector<NearSetElement> &set);
 
   template <Connector C> void tryAdd(Node *node, C &connector) {
-    if (pivot.data().parent == node) [[unlikely]] {
-      near_set.emplace_back(
-          NearSetElement{node, node->cost2Root(), pivot.data().cost2Go.get()});
+    if (pivot.parent == node) [[unlikely]] {
+      near_set->emplace_back(
+          NearSetElement{node, node->cost2Root(), pivot.cost2Parent.get()});
       return;
     }
 
-    auto cost2Go = connector.minCost2Go(node->data().state, pivot.data().state);
+    auto cost2Go = connector.minCost2Go(node->data().state, pivot.state);
     if (ray.get() < cost2Go.get()) {
       return;
     }
@@ -38,9 +38,9 @@ struct NearSetHandler {
     static thread_local std::vector<float>
         buffer; // TODO this is unsafe as per the swap done inside steer
     buffer.clear();
-    auto res = connector.steer(node->data().state, pivot.data().state, buffer);
+    auto res = connector.steer(node->data().state, pivot.state, buffer);
     if (res.has_value() && res->target_was_reached) {
-      near_set.emplace_back(
+      near_set->emplace_back(
           NearSetElement{node, node->cost2Root(), cost2Go.get()});
     }
   }
