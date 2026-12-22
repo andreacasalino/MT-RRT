@@ -50,7 +50,7 @@ public:
 
   const Node *root() const { return &nodes_.getNodes().front(); }
 
-  Node &emplace(std::span<const float> state, Node *parent,
+  Node &emplace(std::span<const float> state, const Node *parent,
                 Positive cost2Parent) {
     auto *res = nodes_.make(state);
     res->setParent(parent, cost2Parent);

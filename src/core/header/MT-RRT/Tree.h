@@ -56,8 +56,8 @@ concept HasCustomRewiring = requires(T obj, const C &conn, const Node &pivot,
 
 template <typename T>
 concept HasBasicMethods = requires(const T obj_const, T obj,
-                                   std::span<const float> state, Node *parent,
-                                   Positive cost2Parent) {
+                                   std::span<const float> state,
+                                   const Node *parent, Positive cost2Parent) {
   { obj_const.size() } -> std::same_as<std::size_t>;
 
   { obj_const.root() } -> std::same_as<const Node *>;

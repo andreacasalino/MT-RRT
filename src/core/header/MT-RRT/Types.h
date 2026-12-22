@@ -110,7 +110,7 @@ private:
 
 struct Steered {
   std::span<const float> state;
-  Node *parent;
+  const Node *parent;
   Positive cost2Parent;
 };
 } // namespace mt_rrt
