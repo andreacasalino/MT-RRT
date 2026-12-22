@@ -75,26 +75,18 @@ std::size_t extend_many(E &ext,
 
 template <IsProblem P, FoundSolution Sol>
 template <tree::HasBasicMethods T, bool IsDeterministic,
-          typename OnExtensionNotPossible, typename OnTargetReached,
-          typename OnSteered>
-void Extender<P, Sol>::extend_(std::span<const float> target, T &tree,
-                               OnExtensionNotPossible on_not_possible,
-                               OnTargetReached on_target_reached,
-                               OnSteered on_steered) {
+          typename OnTargetReached>
+std::optional<std::pair<std::span<const float>, Positive>>
+Extender<P, Sol>::extend_(std::span<const float> target, T &tree,
+                          OnTargetReached on_target_reached) {
   const Node *nearest =
       find_nearest_neighbour(target, tree, *problem_.connector);
   if (!nearest) {
-    if constexpr (!std::is_same_v<OnExtensionNotPossible, std::monostate>) {
-      on_not_possible();
-    }
-    return;
+    return std::nullopt;
   }
   if constexpr (IsDeterministic) {
     if (!determinismRegulator_.insert(*nearest, target.data())) {
-      if constexpr (!std::is_same_v<OnExtensionNotPossible, std::monostate>) {
-        on_not_possible();
-      }
-      return;
+      return std::nullopt;
     }
   }
 
@@ -103,35 +95,21 @@ void Extender<P, Sol>::extend_(std::span<const float> target, T &tree,
   auto steer_result =
       problem_.connector->steer(nearest->data().state, target, steer_buffer_);
   if (!steer_result.has_value()) {
-    if constexpr (!std::is_same_v<OnExtensionNotPossible, std::monostate>) {
-      on_not_possible();
-    }
-    return;
+    return std::nullopt;
   }
 
-  auto steer_ = [&](std::span<const float> state) {
-    using Inserter = typename T::Inserter;
-    Inserter ins{tree, state};
-    Node *steered_node = ins.staged;
-    steered_node->setParent(nearest, steer_result->cost2Go);
-    if constexpr (!std::is_same_v<OnSteered, std::monostate>) {
-      on_steered(steered_node);
-    }
-    // RAII on Inserter, d'tor will actually add the staged (steered) node to
-    // the tree
-  };
-
-  if (steer_result->target_was_reached) {
-    if constexpr (IsDeterministic) {
-      if constexpr (!std::is_same_v<OnTargetReached, std::monostate>) {
+  if constexpr (IsDeterministic) {
+    if (steer_result->target_was_reached) {
+      if constexpr (std::is_same_v<std::monostate, OnTargetReached>) {
         on_target_reached(nearest, steer_result->cost2Go);
       }
-    } else {
-      steer_(target);
+      return std::nullopt;
     }
-  } else {
-    steer_(steer_buffer_);
-  }
+  };
+
+  return std::make_pair(
+      std::span<const float>{steer_buffer_.begin(), steer_buffer_.end()},
+      steer_result->cost2Go);
 }
 
 template <IsProblem P, FoundSolution Sol>

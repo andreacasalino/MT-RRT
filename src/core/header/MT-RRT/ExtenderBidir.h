@@ -92,31 +92,30 @@ template <IsProblem P, tree::HasBasicMethods T>
 void ExtenderBidirectional<P, T>::extend() {
   RAIISwapper swapper{this};
 
-  const Node *master_added{nullptr};
+  std::optional<std::pair<std::span<const float>, Positive>> res;
 
   ////////// master -> slave //////////
   if (this->getDeterminismRegulator().shallThisBeDeterministic()) {
-    this->extend_to_target(
-        slave_->root()->data().state, *master_, std::monostate{},
-        [this](const Node *pivot, Positive cost2Go) {
-          // new solution: master reaches directly the slave root
-          this->pushSolution_(*pivot, *slave_->root(), cost2Go);
-        },
-        [&](Node *steered) { master_added = steered; });
+    res = this->extend_to_target(slave_->root()->data().state, *master_,
+                                 [this](const Node *pivot, Positive cost2Go) {
+                                   // new solution: master reaches directly the
+                                   // slave root
+                                   this->pushSolution_(*pivot, *slave_->root(),
+                                                       cost2Go);
+                                 });
   } else {
-    this->extend_to_sampled(this->sampleState(), *master_, std::monostate{},
-                            [&](Node *steered) { master_added = steered; });
+    res = this->extend_to_sampled(this->sampleState(), *master_);
   }
 
   ////////// slave -> master //////////
-  if (master_added) {
-    this->extend_to_target(
-        master_added->data().state, *slave_, std::monostate{},
-        [&](const Node *pivot, Positive cost2Go) {
-          // new solution
-          this->pushSolution_(*master_added, *pivot, cost2Go);
-        },
-        std::monostate{});
+  if (res.has_value()) {
+    auto &added = tree.emplace(res->first, , res->second);
+
+    this->extend_to_target(added.data().state, *slave_,
+                           [&](const Node *pivot, Positive cost2Go) {
+                             // new solution
+                             this->pushSolution_(added, *pivot, cost2Go);
+                           });
   }
 }
 } // namespace mt_rrt

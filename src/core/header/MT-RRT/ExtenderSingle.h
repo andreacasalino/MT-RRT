@@ -60,35 +60,34 @@ private:
 
 template <IsProblem P, tree::HasBasicMethods T>
 void ExtenderSingle<P, T>::extend() {
-  auto on_steered = [&](Node *steered) {
-    if (this->parameters().strategy == ExpansionStrategy::Star) {
-      /////////////// star rewiring ///////////////
-      rewiring_.update(*steered, tree, *this->problem().connector);
-
-      using C = typename P::connector_type;
-
-      if constexpr (tree::HasCustomRewiring<T, C>) {
-        tree.applyRewiring(*steered, rewiring_.getRewires(),
-                           *this->problem().connector);
-      } else {
-        for (const auto &rew : rewiring_.getRewires()) {
-          rew.involved_node->setParent(steered, rew.updatedCost2Go);
-        }
-      }
-    }
-  };
-
+  std::optional<std::pair<std::span<const float>, Positive>> res;
   if (this->getDeterminismRegulator().shallThisBeDeterministic()) {
-    this->extend_to_target(
-        target_, tree, std::monostate{},
-        [this](const Node *pivot, Positive cost2Go) {
+    res = this->extend_to_target(
+        target_, tree, [this](const Node *pivot, Positive cost2Go) {
           this->pushSolution(ExtenderSingleSolution{
               pivot->cost2Root() + cost2Go.get(), target_, pivot, cost2Go});
-        },
-        on_steered);
+        });
   } else {
-    this->extend_to_sampled(this->sampleState(), tree, std::monostate{},
-                            on_steered);
+    res = this->extend_to_sampled(this->sampleState(), tree);
+  }
+
+  if (res.has_value() &&
+      this->parameters().strategy == ExpansionStrategy::Star) {
+    /////////////// star rewiring ///////////////
+    rewiring_.update(Pivot{...}, tree, *this->problem().connector);
+
+    using C = typename P::connector_type;
+
+    auto &added = tree.emplace(res->first, , res->second);
+
+    if constexpr (tree::HasCustomRewiring<T, C>) {
+      tree.applyRewiring(added, rewiring_.getRewires(),
+                         *this->problem().connector);
+    } else {
+      for (const auto &rew : rewiring_.getRewires()) {
+        rew.involved_node->setParent(&added, rew.updatedCost2Go);
+      }
+    }
   }
 }
 } // namespace mt_rrt

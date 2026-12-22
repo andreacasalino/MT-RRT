@@ -14,9 +14,8 @@
 #include <MT-RRT/Solution.h>
 #include <MT-RRT/Tree.h>
 #include <MT-RRT/Types.h>
-#include <MT-RRT/Utils.hxx>
+#include <MT-RRT/query/NearestNeighbour.h>
 
-#include <deque>
 #include <optional>
 #include <ranges>
 #include <variant>
@@ -67,22 +66,18 @@ protected:
         determinismRegulator_{problem.sampler->sampleSeed(),
                               parameters.determinism} {}
 
-  template <typename T, typename OnExtensionNotPossible, typename OnSteered>
-  void extend_to_sampled(std::span<const float> target, T &tree,
-                         OnExtensionNotPossible on_not_possible,
-                         OnSteered on_steered) {
-    this->template extend_<T, false>(target, tree, on_not_possible,
-                                     std::monostate{}, on_steered);
+  template <typename T>
+  std::optional<std::pair<std::span<const float>, Positive>>
+  extend_to_sampled(std::span<const float> target, T &tree) {
+    return this->template extend_<T, false>(target, tree, std::monostate{});
   }
 
-  template <typename T, typename OnExtensionNotPossible,
-            typename OnTargetReached, typename OnSteered>
-  void extend_to_target(std::span<const float> target, T &tree,
-                        OnExtensionNotPossible on_not_possible,
-                        OnTargetReached on_target_reached,
-                        OnSteered on_steered) {
-    this->template extend_<T, true>(target, tree, on_not_possible,
-                                    on_target_reached, on_steered);
+  template <typename T, typename OnTargetReached>
+  std::optional<std::pair<std::span<const float>, Positive>>
+  extend_to_target(std::span<const float> target, T &tree,
+                   OnTargetReached on_target_reached) {
+    return this->template extend_<T, true>(target, tree,
+                                           std::move(on_target_reached));
   }
 
   std::span<const float> sampleState() {
@@ -93,12 +88,13 @@ protected:
   }
 
 private:
+  // return steered state to add to the tree if any has to be added,
+  // otherwise is an empty span
   template <tree::HasBasicMethods T, bool IsDeterministic,
-            typename OnExtensionNotPossible, typename OnTargetReached,
-            typename OnSteered>
-  void extend_(std::span<const float> target, T &tree,
-               OnExtensionNotPossible on_not_possible,
-               OnTargetReached on_target_reached, OnSteered on_steered);
+            typename OnTargetReached>
+  std::optional<std::pair<std::span<const float>, Positive>>
+  extend_(std::span<const float> target, T &tree,
+          OnTargetReached on_target_reached);
 
   P &problem_;
   ProblemParameters parameters_;
