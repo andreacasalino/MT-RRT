@@ -20,13 +20,8 @@ struct NearSetElement {
   float costTot() const { return cost2Root.get() + cost2go.get(); }
 };
 
-struct Pivot {
-  std::span<const float> state;
-  Node *parent;
-};
-
 struct NearSetHandler {
-  NearSetHandler(Positive r, Pivot pvt, std::vector<NearSetElement> &set);
+  NearSetHandler(Positive r, Steered pvt, std::vector<NearSetElement> &set);
 
   template <Connector C> void tryAdd(Node *node, C &connector) {
     if (pivot.data().parent == node) [[unlikely]] {
@@ -51,7 +46,7 @@ struct NearSetHandler {
   }
 
   Positive ray;
-  Pivot pivot;
+  Steered pivot;
   std::vector<NearSetElement> *near_set;
 };
 
@@ -64,7 +59,7 @@ struct Rewiring {
   Rewiring(Positive gamma, std::size_t state_space_size);
 
   template <Connector C, typename T>
-  void update(Pivot pivot, const T &tree, C &connector);
+  void update(Steered pivot, const T &tree, C &connector);
 
   const auto &getRewires() const { return rewires_; }
 

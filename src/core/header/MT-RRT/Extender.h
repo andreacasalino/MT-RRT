@@ -67,15 +67,15 @@ protected:
                               parameters.determinism} {}
 
   template <typename T>
-  std::optional<std::pair<std::span<const float>, Positive>>
-  extend_to_sampled(std::span<const float> target, T &tree) {
+  std::optional<Steered> extend_to_sampled(std::span<const float> target,
+                                           T &tree) {
     return this->template extend_<T, false>(target, tree, std::monostate{});
   }
 
   template <typename T, typename OnTargetReached>
-  std::optional<std::pair<std::span<const float>, Positive>>
-  extend_to_target(std::span<const float> target, T &tree,
-                   OnTargetReached on_target_reached) {
+  std::optional<Steered> extend_to_target(std::span<const float> target,
+                                          T &tree,
+                                          OnTargetReached on_target_reached) {
     return this->template extend_<T, true>(target, tree,
                                            std::move(on_target_reached));
   }
@@ -88,13 +88,10 @@ protected:
   }
 
 private:
-  // return steered state to add to the tree if any has to be added,
-  // otherwise is an empty span
   template <tree::HasBasicMethods T, bool IsDeterministic,
             typename OnTargetReached>
-  std::optional<std::pair<std::span<const float>, Positive>>
-  extend_(std::span<const float> target, T &tree,
-          OnTargetReached on_target_reached);
+  std::optional<Steered> extend_(std::span<const float> target, T &tree,
+                                 OnTargetReached on_target_reached);
 
   P &problem_;
   ProblemParameters parameters_;

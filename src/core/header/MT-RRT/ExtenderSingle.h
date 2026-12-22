@@ -60,25 +60,28 @@ private:
 
 template <IsProblem P, tree::HasBasicMethods T>
 void ExtenderSingle<P, T>::extend() {
-  std::optional<std::pair<std::span<const float>, Positive>> res;
-  if (this->getDeterminismRegulator().shallThisBeDeterministic()) {
-    res = this->extend_to_target(
-        target_, tree, [this](const Node *pivot, Positive cost2Go) {
-          this->pushSolution(ExtenderSingleSolution{
-              pivot->cost2Root() + cost2Go.get(), target_, pivot, cost2Go});
-        });
-  } else {
-    res = this->extend_to_sampled(this->sampleState(), tree);
-  }
+  auto steer_ = [&]() {
+    if (this->getDeterminismRegulator().shallThisBeDeterministic()) {
+      return this->extend_to_target(
+          target_, tree, [this](const Node *pivot, Positive cost2Go) {
+            this->pushSolution(ExtenderSingleSolution{
+                pivot->cost2Root() + cost2Go.get(), target_, pivot, cost2Go});
+          });
+    } else {
+      return this->extend_to_sampled(this->sampleState(), tree);
+    }
+  };
 
-  if (res.has_value() &&
+  if (auto steered = steer_();
+      steered.has_value() &&
       this->parameters().strategy == ExpansionStrategy::Star) {
     /////////////// star rewiring ///////////////
-    rewiring_.update(Pivot{...}, tree, *this->problem().connector);
+    rewiring_.update(*steered, tree, *this->problem().connector);
 
     using C = typename P::connector_type;
 
-    auto &added = tree.emplace(res->first, , res->second);
+    auto &added =
+        tree.emplace(steered->state, steered->parent, steered->cost2Parent);
 
     if constexpr (tree::HasCustomRewiring<T, C>) {
       tree.applyRewiring(added, rewiring_.getRewires(),

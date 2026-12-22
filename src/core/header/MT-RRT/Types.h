@@ -107,4 +107,10 @@ private:
                      DeterministicSteerRegisterHash>
       register_;
 };
+
+struct Steered {
+  std::span<const float> state;
+  Node *parent;
+  Positive cost2Parent;
+};
 } // namespace mt_rrt

@@ -76,7 +76,7 @@ std::size_t extend_many(E &ext,
 template <IsProblem P, FoundSolution Sol>
 template <tree::HasBasicMethods T, bool IsDeterministic,
           typename OnTargetReached>
-std::optional<std::pair<std::span<const float>, Positive>>
+std::optional<Steered>
 Extender<P, Sol>::extend_(std::span<const float> target, T &tree,
                           OnTargetReached on_target_reached) {
   const Node *nearest =
@@ -107,9 +107,9 @@ Extender<P, Sol>::extend_(std::span<const float> target, T &tree,
     }
   };
 
-  return std::make_pair(
+  return Steered{
       std::span<const float>{steer_buffer_.begin(), steer_buffer_.end()},
-      steer_result->cost2Go);
+      nearest, steer_result->cost2Go};
 }
 
 template <IsProblem P, FoundSolution Sol>
