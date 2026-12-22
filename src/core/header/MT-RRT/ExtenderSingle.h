@@ -73,8 +73,9 @@ void ExtenderSingle<P, T>::extend() {
     }
   };
 
-  if (auto steered = steer_();
-      steered.has_value() &&
+  auto steered = steer_();
+
+  if (steered.has_value() &&
       this->parameters().strategy == ExpansionStrategy::Star) {
     /////////////// star rewiring ///////////////
     rewiring_.update(*steered, tree, *this->problem().connector);
