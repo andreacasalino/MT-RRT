@@ -92,24 +92,29 @@ template <IsProblem P, tree::HasBasicMethods T>
 void ExtenderBidirectional<P, T>::extend() {
   RAIISwapper swapper{this};
 
+  auto steer_ = [&]() {
+    if (this->getDeterminismRegulator().shallThisBeDeterministic()) {
+      return this->extend_to_target(
+          slave_->root()->data().state, *master_,
+          [this](const Node *pivot, Positive cost2Go) {
+            // new solution: master reaches directly
+            // the slave root
+            this->pushSolution_(*pivot, *slave_->root(), cost2Go);
+          });
+    } else {
+      return this->extend_to_sampled(this->sampleState(), *master_);
+    }
+  };
+
   std::optional<std::pair<std::span<const float>, Positive>> res;
 
   ////////// master -> slave //////////
-  if (this->getDeterminismRegulator().shallThisBeDeterministic()) {
-    res = this->extend_to_target(slave_->root()->data().state, *master_,
-                                 [this](const Node *pivot, Positive cost2Go) {
-                                   // new solution: master reaches directly the
-                                   // slave root
-                                   this->pushSolution_(*pivot, *slave_->root(),
-                                                       cost2Go);
-                                 });
-  } else {
-    res = this->extend_to_sampled(this->sampleState(), *master_);
-  }
+  auto steered = steer_();
 
   ////////// slave -> master //////////
-  if (res.has_value()) {
-    auto &added = tree.emplace(res->first, , res->second);
+  if (steered.has_value()) {
+    auto &added =
+        tree.emplace(steered->state, steered->parent, steered->cost2Parent);
 
     this->extend_to_target(added.data().state, *slave_,
                            [&](const Node *pivot, Positive cost2Go) {
