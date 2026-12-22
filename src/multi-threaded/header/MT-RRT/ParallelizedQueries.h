@@ -10,7 +10,6 @@
 #include <MT-RRT/MultiThreadedPlanner.h>
 #include <MT-RRT/ParallelizedQueryNotifications.h>
 #include <MT-RRT/TreeBase.h>
-#include <MT-RRT/Utils.h>
 
 #include <atomic>
 #include <memory>
@@ -26,11 +25,11 @@ public:
 
   template <Connector C>
   NearestNeighbour process(C &main_connector, NearestNeighbour q,
-                           TreeBaseIterator it);
+                           typename TreeBase::Iterator it);
 
   template <Connector C>
   NearSetHandler process(C &main_connector, NearSetHandler q,
-                         TreeBaseIterator it);
+                         typename TreeBase::Iterator it);
 
 private:
   ParallelizedQueryNotifications notif_;
@@ -41,7 +40,8 @@ private:
     T value;
   };
 
-  template <typename Q> using QuerySlot = Slot<std::pair<Q, TreeBaseIterator>>;
+  template <typename Q>
+  using QuerySlot = Slot<std::pair<Q, typename TreeBase::Iterator>>;
 
   std::vector<QuerySlot<NearestNeighbour>> nn_;
 

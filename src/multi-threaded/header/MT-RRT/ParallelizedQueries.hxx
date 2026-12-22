@@ -12,7 +12,7 @@
 namespace mt_rrt::parallelized_queries {
 namespace detail {
 template <typename P>
-void parallel_job(P pred, TreeBaseIterator it, std::size_t th_id,
+void parallel_job(P pred, typename TreeBase::Iterator it, std::size_t th_id,
                   std::size_t group_size) {
   std::size_t index{0};
   for_each_nodes(std::move(it), [&](const Node *next) {
@@ -24,8 +24,8 @@ void parallel_job(P pred, TreeBaseIterator it, std::size_t th_id,
 }
 
 template <typename Q, Connector C>
-void parallel_query(Q &result, TreeBaseIterator it, std::size_t th_id,
-                    std::size_t group_size, C &connector) {
+void parallel_query(Q &result, typename TreeBase::Iterator it,
+                    std::size_t th_id, std::size_t group_size, C &connector) {
   if constexpr (std::is_same_v<Q, NearestNeighbour>) {
     parallel_job([&](const Node *node) { result.update(node, connector); },
                  std::move(it), th_id, group_size);
@@ -60,7 +60,7 @@ ParallelizedQueries::ParallelizedQueries(Threads threads, ConnectorGet get_c)
 template <Connector C>
 NearestNeighbour ParallelizedQueries::process(C &main_connector,
                                               NearestNeighbour q,
-                                              TreeBaseIterator it) {
+                                              typename TreeBase::Iterator it) {
   nn_.clear();
   for (std::size_t w = 0; w < workers_.size(); ++w) {
     ns_.emplace_back(std::make_pair(q, it));
@@ -83,7 +83,7 @@ NearestNeighbour ParallelizedQueries::process(C &main_connector,
 
 template <Connector C>
 NearSetHandler ParallelizedQueries::process(C &main_connector, NearSetHandler q,
-                                            TreeBaseIterator it) {
+                                            typename TreeBase::Iterator it) {
   ns_.clear();
   ns_buffers_.clear();
   for (std::size_t w = 0; w < workers_.size(); ++w) {
@@ -98,8 +98,8 @@ NearSetHandler ParallelizedQueries::process(C &main_connector, NearSetHandler q,
   // reduction
   for (auto &slot : ns_) {
     const auto &ns = slot.value.first;
-    q.near_set.insert(q.near_set.end(), slot.value.first.near_set.begin(),
-                      slot.value.first.near_set.end());
+    q.near_set->insert(q.near_set->end(), slot.value.first.near_set->begin(),
+                       slot.value.first.near_set->end());
   }
 
   return q;
