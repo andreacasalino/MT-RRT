@@ -29,16 +29,6 @@ class Tree {
 public:
   Tree(std::span<const float> root);
 
-  const auto &getNodes() const { return nodes_; }
-
-  Nodes extractNodes() { return std::move(nodes_); }
-
-  std::size_t size() const noexcept {
-    return size_.load(std::memory_order_acquire);
-  }
-
-  const Node *root() const { return head_->slot; }
-
   struct Iterator {
     Iterator(const Tree &src) : current{src.head_} {}
 
@@ -55,28 +45,27 @@ public:
   private:
     const TreeNode *current;
   };
-  using iter_type = Iterator;
   Iterator iter() const { return Iterator{*this}; }
 
-  struct Inserter {
-    Inserter(Tree &tree, std::span<const float> state) : tree_{tree} {
-      // TODO guard on the spin lock
-      staged = tree_.nodes_.make(state);
-      slot = &tree_.tree_arena_.emplace_back(TreeNode{staged, nullptr});
-    }
+  const auto &getNodes() const { return nodes_; }
 
-    ~Inserter() {
-      // TODO set new tail
-      tree_.size_.fetch_add(1, std::memory_order_release);
-    }
+  Nodes extractNodes() { return std::move(nodes_); }
 
-    Node *staged;
+  std::size_t size() const noexcept {
+    return size_.load(std::memory_order_acquire);
+  }
 
-  private:
-    Tree &tree_;
-    TreeNode *slot;
-  };
-  using inserter_type = Inserter;
+  const Node *root() const { return head_->slot; }
+
+  Node &emplace(std::span<const float> state, const Node *parent,
+                Positive cost2Parent) {
+    // TODO lock spin lock
+    auto *added_node = nodes_.make(state);
+    added_node->setParent(parent, cost2Parent);
+    auto &added = tree_arena_.emplace_back(TreeNode{added_node});
+    tail_->next.store(&added, std::memory_order_seq_cst);
+    tail_ = &added;
+  }
 
 private:
   Nodes nodes_;
@@ -84,9 +73,9 @@ private:
   std::atomic_bool tree_arena_lock_{true};
   std::deque<TreeNode> tree_arena_;
 
-  TreeNode *head_{nullptr};
+  TreeNode *head_;
   std::atomic<std::size_t> size_{0};
-  std::atomic<TreeNode *> tail_;
+  TreeNode *tail_{nullptr};
 };
 
 /**
