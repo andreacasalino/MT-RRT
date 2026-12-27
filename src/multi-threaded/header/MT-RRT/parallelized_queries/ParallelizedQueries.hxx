@@ -7,7 +7,7 @@
 
 #pragma once
 
-#include <MT-RRT/ParallelizedQueries.h>
+#include <MT-RRT/parallelized_queries/ParallelizedQueries.h>
 
 namespace mt_rrt::parallelized_queries {
 namespace detail {

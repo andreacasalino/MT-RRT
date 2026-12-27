@@ -5,7 +5,7 @@
  * report any bug to andrecasa91@gmail.com.
  **/
 
-#include <MT-RRT/SharedTreesPlanner.h>
+#include <MT-RRT/shared_trees/SharedTreesPlanner.h>
 
 namespace mt_rrt::shared_trees {
 TreeNodesArena::TreeNodesArena() {

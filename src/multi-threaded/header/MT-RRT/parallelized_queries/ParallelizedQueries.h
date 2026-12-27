@@ -8,7 +8,7 @@
 #pragma once
 
 #include <MT-RRT/MultiThreadedPlanner.h>
-#include <MT-RRT/ParallelizedQueryNotifications.h>
+#include <MT-RRT/parallelized_queries/ParallelizedQueryNotifications.h>
 #include <MT-RRT/TreeBase.h>
 
 #include <atomic>

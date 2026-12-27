@@ -5,7 +5,7 @@
  * report any bug to andrecasa91@gmail.com.
  **/
 
-#include <MT-RRT/ParallelizedQueryNotifications.h>
+#include <MT-RRT/parallelized_queries/ParallelizedQueryNotifications.h>
 
 #include <span>
 
