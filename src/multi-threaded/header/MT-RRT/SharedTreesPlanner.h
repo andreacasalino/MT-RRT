@@ -26,6 +26,7 @@ struct TreeNode {
   std::atomic<TreeNode *> next{nullptr};
 };
 
+// TODO move to a dedicated file
 class TreeNodesArena {
 public:
   TreeNodesArena();
