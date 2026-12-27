@@ -21,12 +21,42 @@
 #include <deque>
 
 namespace mt_rrt::shared_trees {
-class Tree {
-  struct TreeNode {
-    Node *slot{nullptr};
-    std::atomic<TreeNode *> next{nullptr};
-  };
+struct TreeNode {
+  Node *slot{nullptr};
+  std::atomic<TreeNode *> next{nullptr};
+};
 
+class TreeNodesArena {
+public:
+  TreeNodesArena();
+
+  ~TreeNodesArena();
+
+  TreeNode& emplace(Node * slot) {
+    if(tail_->len == BUFFER_CAPACITY) {
+      auto* next = new Buffer{};
+      tail_->next = next;
+      tail_ = next;
+    }
+    TreeNode* ptr = &reinterpret_cast<TreeNode*>(tail_->ptr)[tail_->len];
+    new (ptr) TreeNode {slot, nullptr};
+    tail_->len += 1;
+    return *ptr;
+  }
+
+private:
+  static constexpr std::size_t BUFFER_CAPACITY = 1000;
+
+  struct Buffer {
+    std::size_t len{0};
+    Buffer* next{nullptr};
+    char ptr[sizeof(TreeNode) * BUFFER_CAPACITY];
+  };
+  Buffer head_;
+  Buffer* tail_;
+};
+
+class Tree {
 public:
   Tree(std::span<const float> root);
 
@@ -63,7 +93,7 @@ public:
     std::scoped_lock guard{tree_arena_lock_};
     auto *added_node = nodes_.make(state);
     added_node->setParent(parent, cost2Parent);
-    auto &added = tree_arena_.emplace_back(TreeNode{added_node});
+    auto &added = tree_arena_.emplace(added_node);
     tail_->next.store(&added, std::memory_order_seq_cst);
     tail_ = &added;
     size_ += 1;
@@ -73,7 +103,7 @@ private:
   Nodes nodes_;
 
   Spinlock tree_arena_lock_;
-  std::deque<TreeNode> tree_arena_;
+  TreeNodesArena tree_arena_;
 
   TreeNode *head_;
   std::atomic<std::size_t> size_{0};
