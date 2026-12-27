@@ -9,6 +9,7 @@
 
 #include <MT-RRT/EmbarassinglyParallel.h>
 #include <MT-RRT/ParallelizedQueries.hxx>
+#include <MT-RRT/SharedTreesPlanner.h>
 
 #include <TrivialProblem.h>
 
@@ -41,9 +42,11 @@ struct MultiThreadedPlannerTestBase {
       auto solver = std::make_unique<P>(std::move(the_scenario.problem), 2);
       solve_(std::move(solver));
     }
+    else if constexpr (std::is_same_v<P, shared_trees::Planner<
+                                        trivial_problem::TrivialProblem>>) {
+      auto solver = std::make_unique<P>(std::move(the_scenario.problem), 2);
+      solve_(std::move(solver));
+    }
   }
-
-private:
-  template <template <typename> class MTPlanner> auto make_solver() {}
 };
 } // namespace mt_rrt::testing
