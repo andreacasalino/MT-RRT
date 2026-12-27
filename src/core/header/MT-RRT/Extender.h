@@ -36,7 +36,7 @@ template <IsProblem P, FoundSolution Sol> class Extender {
 public:
   std::optional<Solution> materializeBestSolution() const;
 
-  std::vector<Solution> materializeAllSolutions() const;
+  void materializeAllSolutions(std::vector<Solution>& recipient) const;
 
   const auto &getSolutions() const { return solutions_; }
 
@@ -49,16 +49,6 @@ public:
   const auto &parameters() const { return parameters_; }
 
   const auto &getDeterminismRegulator() const { return determinismRegulator_; }
-
-  template <bool Diagnostics>
-  void dump(PlannerSolution<Diagnostics> &recipient) {
-    if (auto best_sol = this->materializeBestSolution(); best_sol.has_value()) {
-      if (!recipient.solution.has_value() ||
-          best_sol->cost() < recipient.solution->cost()) {
-        recipient.solution = std::move(best_sol);
-      }
-    }
-  }
 
 protected:
   Extender(P &problem, ProblemParameters parameters)
@@ -100,4 +90,25 @@ private:
 
   std::vector<float> steer_buffer_;
 };
+
+template<typename E, bool Diagnostics>
+void dumpSolution(PlannerSolution<Diagnostics> &recipient, E& extender) {
+  if (auto best_sol = extender.materializeBestSolution(); best_sol.has_value()) {
+    if (!recipient.solution.has_value() ||
+        best_sol->cost() < recipient.solution->cost()) {
+      recipient.solution = std::move(best_sol);
+    }
+  }
+}
+
+template<typename E, bool Diagnostics>
+void dump(PlannerSolution<Diagnostics> &recipient, E& extender) {
+  dumpSolution(recipient, extender);
+
+  if constexpr (Diagnostics) {
+    auto& diag = recipient.diagnostics.value;
+    extender.materializeAllSolutions(diag.all_solutions);
+    extender.dumpNodes(diag.nodes);
+  }
+}
 } // namespace mt_rrt

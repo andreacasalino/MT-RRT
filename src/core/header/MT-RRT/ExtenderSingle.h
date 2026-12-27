@@ -37,19 +37,8 @@ public:
 
   auto target() const { return target_; }
 
-  template <bool Diagnostics>
-  void dump(PlannerSolution<Diagnostics> &recipient) {
-    this->Extender<P, ExtenderSingleSolution>::dump(recipient);
-    if constexpr (Diagnostics) {
-      this->dumpDiag(recipient.diagnostics.value);
-    }
-  }
-
-  void dumpDiag(DiagnosticsInfo &recipient) {
-    recipient.nodes.emplace_back(tree.extractNodes());
-    for (auto &&sol : this->materializeAllSolutions()) {
-      recipient.all_solutions.emplace_back(std::move(sol));
-    }
+  void dumpNodes(std::vector<Nodes>& recipient) {
+    recipient.emplace_back(tree.extractNodes());
   }
 
 private:

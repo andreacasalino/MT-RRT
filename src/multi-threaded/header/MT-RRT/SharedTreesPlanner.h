@@ -110,7 +110,7 @@ public:
       this->spawnWorkers(
           [&](std::size_t th_idx, std::stop_token _, P &problem) {
             solve_(th_idx,
-                   ExtenderSingle<P, TreeBase>{problem, parameters, end, tree});
+                   ExtenderSingle<P, Tree>{problem, parameters, end, tree});
           });
     } break;
     case ExpansionStrategy::Bidir: {
@@ -118,7 +118,7 @@ public:
       Tree tree_end{end};
       this->spawnWorkers(
           [&](std::size_t th_idx, std::stop_token _, P &problem) {
-            solve_(th_idx, ExtenderBidirectional<P, TreeBase>{
+            solve_(th_idx, ExtenderBidirectional<P, Tree>{
                                problem, parameters, tree_start, tree_end});
           });
     } break;
