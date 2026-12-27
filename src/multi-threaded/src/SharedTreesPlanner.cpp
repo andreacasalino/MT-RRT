@@ -21,9 +21,11 @@ TreeNodesArena::~TreeNodesArena() {
   }  
 }
 
-Tree::Tree(std::span<const float> root) : size_{1} {
-  auto *root_node = nodes_.make(root);
-  head_ = &tree_arena_.emplace(root_node);
-  tail_ = head_;
+Tree::Tree(std::span<const float> root) {
+  shared_ = std::make_shared<SharedState>();
+  shared_->size_ = 1;
+  auto *root_node = shared_->nodes_.make(root);
+  shared_->head_ = &shared_->tree_arena_.emplace(root_node);
+  shared_->tail_ = shared_->head_;
 }
 } // namespace mt_rrt::shared_trees

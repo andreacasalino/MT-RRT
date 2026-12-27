@@ -61,7 +61,7 @@ public:
   Tree(std::span<const float> root);
 
   struct Iterator {
-    Iterator(const Tree &src) : current{src.head_} {}
+    Iterator(const Tree &src) : current{src.shared_->head_} {}
 
     const Node *next() {
       if (current) {
@@ -78,36 +78,40 @@ public:
   };
   Iterator iter() const { return Iterator{*this}; }
 
-  const auto &getNodes() const { return nodes_; }
+  const auto &getNodes() const { return shared_->nodes_; }
 
-  Nodes extractNodes() { return std::move(nodes_); }
+  Nodes extractNodes() { return std::move(shared_->nodes_); }
 
   std::size_t size() const noexcept {
-    return size_.load(std::memory_order_acquire);
+    return shared_->size_.load(std::memory_order_acquire);
   }
 
-  const Node *root() const { return head_->slot; }
+  const Node *root() const { return shared_->head_->slot; }
 
   Node &emplace(std::span<const float> state, const Node *parent,
                 Positive cost2Parent) {
-    std::scoped_lock guard{tree_arena_lock_};
-    auto *added_node = nodes_.make(state);
+    std::scoped_lock guard{shared_->tree_arena_lock_};
+    auto *added_node = shared_->nodes_.make(state);
     added_node->setParent(parent, cost2Parent);
-    auto &added = tree_arena_.emplace(added_node);
-    tail_->next.store(&added, std::memory_order_seq_cst);
-    tail_ = &added;
-    size_ += 1;
+    auto &added = shared_->tree_arena_.emplace(added_node);
+    shared_->tail_->next.store(&added, std::memory_order_seq_cst);
+    shared_->tail_ = &added;
+    shared_->size_ += 1;
+    return *added_node;
   }
 
 private:
-  Nodes nodes_;
+  struct SharedState {
+    Nodes nodes_;
 
-  Spinlock tree_arena_lock_;
-  TreeNodesArena tree_arena_;
+    Spinlock tree_arena_lock_;
+    TreeNodesArena tree_arena_;
 
-  TreeNode *head_;
-  std::atomic<std::size_t> size_{0};
-  TreeNode *tail_{nullptr};
+    TreeNode *head_;
+    std::atomic<std::size_t> size_{0};
+    TreeNode *tail_{nullptr};
+  };
+  std::shared_ptr<SharedState> shared_;
 };
 
 /**
