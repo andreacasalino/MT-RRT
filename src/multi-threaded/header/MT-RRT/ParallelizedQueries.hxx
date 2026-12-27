@@ -88,7 +88,7 @@ NearSetHandler ParallelizedQueries::process(C &main_connector, NearSetHandler q,
   ns_buffers_.clear();
   for (std::size_t w = 0; w < workers_.size(); ++w) {
     auto &buffer = ns_buffers_.emplace_back().value;
-    ns_.emplace_back(std::make_pair(q, it)).value.first.near_set = buffer;
+    ns_.emplace_back(std::make_pair(q, it)).value.first.near_set = &buffer;
   }
   {
     auto guard = notif_.activate(2);
