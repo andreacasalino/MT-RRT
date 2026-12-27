@@ -66,6 +66,7 @@ public:
     auto &added = tree_arena_.emplace_back(TreeNode{added_node});
     tail_->next.store(&added, std::memory_order_seq_cst);
     tail_ = &added;
+    size_ += 1;
   }
 
 private:
@@ -111,7 +112,6 @@ public:
     switch (parameters.strategy) {
     case ExpansionStrategy::Single: {
       Tree tree{start};
-      // TODO does include main spawnWorkers ?
       this->spawnWorkers(
           [&](std::size_t th_idx, std::stop_token _, P &problem) {
             solve_(th_idx,
@@ -128,7 +128,7 @@ public:
           });
     } break;
     case ExpansionStrategy::Star:
-      // TODO throw
+      throw Error{"Cannot use Star startegy for shred trees Planner!"};
       break;
     }
   }
