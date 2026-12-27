@@ -52,7 +52,8 @@ struct ExtendTestBase : public trivial_problem::TestScenarioBase<S, strategy> {
   void solve() {
     extend_many(*extender);
     this->solution = extender->materializeBestSolution();
-    extender->dumpDiag(this->diag);
+    extender->materializeAllSolutions(this->diag.all_solutions);
+    extender->dumpNodes(this->diag.nodes);
   }
 
   std::optional<extender_type> extender;

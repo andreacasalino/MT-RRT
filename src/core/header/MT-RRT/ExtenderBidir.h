@@ -44,8 +44,8 @@ public:
   void extend();
 
   void dumpNodes(std::vector<Nodes>& recipient) {
-    recipient.nodes.emplace_back(trees.first.extractNodes());
-    recipient.nodes.emplace_back(trees.second.extractNodes());
+    recipient.emplace_back(trees.first.extractNodes());
+    recipient.emplace_back(trees.second.extractNodes());
   }
 
 private:

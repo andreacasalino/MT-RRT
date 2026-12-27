@@ -124,10 +124,10 @@ std::optional<Solution> Extender<P, Sol>::materializeBestSolution() const {
 }
 
 template <IsProblem P, FoundSolution Sol>
-std::vector<Solution> Extender<P, Sol>::materializeAllSolutions() const {
+void Extender<P, Sol>::materializeAllSolutions(std::vector<Solution>& recipient) const {
   auto rng = solutions_ | std::views::transform([](const auto &sol) {
                return sol.materialize();
              });
-  return {rng.begin(), rng.end()};
+  recipient.insert(recipient.end(), rng.begin(), rng.end());
 }
 } // namespace mt_rrt
