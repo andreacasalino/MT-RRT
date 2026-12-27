@@ -41,7 +41,7 @@ public:
 
       std::scoped_lock guard{recipient_mtx};
       recipient.iterations += iterations;
-      extender.dump(recipient);
+      dump(recipient, extender);
     };
 
     this->spawnWorkers([&](std::size_t th_idx, std::stop_token _, P &problem) {

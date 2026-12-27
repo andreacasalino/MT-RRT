@@ -90,7 +90,7 @@ public:
     // TODO code cloned from standard planner
     auto solve_ = [&](auto extender) {
       recipient.iterations = extend_many(extender);
-      extender.dump(recipient);
+      dump(recipient, extender);
     };
 
     switch (parameters.strategy) {

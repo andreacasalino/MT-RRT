@@ -93,14 +93,19 @@ public:
     recipient.iterations = 0;
     std::mutex recipient_mtx;
 
-    // TODO in common with embarassingly parallel ...
     auto solve_ = [&](std::size_t th_idx, auto extender) {
       std::size_t iterations = extend_many(extender);
 
       std::scoped_lock guard{recipient_mtx};
       recipient.iterations += iterations;
-      extender.dump(recipient); // TODO aren't all threads dumping the same tree
-                                // in this way
+      dumpSolution(recipient, extender);
+      if constexpr(Diagnostics) {
+        auto& diag = recipient.diagnostics.value;
+        extender.materializeAllSolutions(diag.all_solutions);
+        if(th_idx == 0) {
+          extender.dumpNodes(diag.nodes);
+        }
+      }
     };
 
     switch (parameters.strategy) {
